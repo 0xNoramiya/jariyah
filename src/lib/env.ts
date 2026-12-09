@@ -32,6 +32,8 @@ export interface RuntimeConfig {
     scopes: string;
   };
   cronSecret?: string;
+  /** A direct connection for LISTEN. A pooler does not carry notifications; DATABASE_URL_UNPOOLED names the way around it. */
+  databaseListenUrl: string;
   databaseUrl: string;
   /** Whether a memorial can be created without Quran ID. On unless GUEST_SIGN_IN=off. */
   guestSignIn: boolean;
@@ -104,6 +106,7 @@ export const getConfig = (): RuntimeConfig => {
       scopes: getOptional("QF_CONTENT_SCOPES") ?? DEFAULT_CONTENT_SCOPES,
     },
     cronSecret: getOptional("CRON_SECRET"),
+    databaseListenUrl: getOptional("DATABASE_URL_UNPOOLED") ?? getRequired("DATABASE_URL"),
     databaseUrl: getRequired("DATABASE_URL"),
     guestSignIn: getOptional("GUEST_SIGN_IN")?.toLowerCase() !== "off",
     isProduction: process.env.NODE_ENV === "production",

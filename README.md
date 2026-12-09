@@ -106,7 +106,7 @@ pnpm test        # the claim tests run against DATABASE_URL and skip without it
 pnpm build
 ```
 
-When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorization: Bearer $CRON_SECRET`). Expired claims are also released whenever a memorial is opened, so the schedule only tidies pages nobody is visiting. `DATABASE_URL` must be a direct connection, not a pooled one, for live updates to work.
+When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorization: Bearer $CRON_SECRET`). Expired claims are also released whenever a memorial is opened, so the schedule only tidies pages nobody is visiting. Live updates listen for Postgres notifications, which a connection pooler does not carry: if `DATABASE_URL` is pooled (as on Neon), set `DATABASE_URL_UNPOOLED` to the direct connection as well.
 
 ## How it is put together
 

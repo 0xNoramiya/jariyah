@@ -23,6 +23,7 @@ const nextConfig = {
       "/opengraph-image": ["./src/assets/**"],
       "/m/[slug]/opengraph-image": ["./src/assets/**"],
       "/m/[slug]/open/opengraph-image": ["./src/assets/**"],
+      "/m/[slug]/night": ["./src/assets/**"],
     },
   },
 };

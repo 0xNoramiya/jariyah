@@ -1,6 +1,9 @@
 import "server-only";
 
+import postgres from "postgres";
+
 import { getSql } from "@/lib/db";
+import { getConfig } from "@/lib/env";
 
 /**
  * Live updates: every change to a memorial issues a Postgres NOTIFY carrying
@@ -13,14 +16,29 @@ const CHANNEL = "jariyah_memorial";
 type Listener = () => void;
 
 const globalForEvents = globalThis as unknown as {
+  jariyahListenSql?: ReturnType<typeof postgres>;
   jariyahListeners?: Map<string, Set<Listener>>;
   jariyahListening?: Promise<unknown>;
+};
+
+/**
+ * Where to LISTEN. Behind a connection pooler (as on Neon) a notification
+ * never arrives, so the listener takes the direct connection when the
+ * environment names one. Everything else stays on the shared pool.
+ */
+const listenSql = (): ReturnType<typeof postgres> => {
+  const { databaseListenUrl, databaseUrl } = getConfig();
+  if (databaseListenUrl === databaseUrl) {
+    return getSql();
+  }
+
+  return (globalForEvents.jariyahListenSql ??= postgres(databaseListenUrl, { max: 1, onnotice: () => {} }));
 };
 
 const listeners = (globalForEvents.jariyahListeners ??= new Map());
 
 const ensureListening = (): Promise<unknown> => {
-  globalForEvents.jariyahListening ??= getSql()
+  globalForEvents.jariyahListening ??= listenSql()
     .listen(CHANNEL, (memorialId) => {
       listeners.get(memorialId)?.forEach((listener: Listener) => {
         try {
