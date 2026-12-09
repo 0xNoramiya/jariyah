@@ -51,6 +51,11 @@ const config: Config = {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.45" },
         },
+        // A hanging lantern in still air: it barely moves.
+        sway: {
+          "0%, 100%": { transform: "rotate(-1.3deg)" },
+          "50%": { transform: "rotate(1.3deg)" },
+        },
         // An ornament coming to rest: used once, for a finished khatam or a dua made.
         settle: {
           from: { opacity: "0", transform: "scale(0.94) rotate(-12deg)" },
@@ -64,6 +69,7 @@ const config: Config = {
         "turn-next": "turn-next 260ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
         "turn-prev": "turn-prev 260ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
         breathe: "breathe 1800ms ease-in-out infinite",
+        sway: "sway 9s ease-in-out infinite",
         settle: "settle 900ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
       },
     },

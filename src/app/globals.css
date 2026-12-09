@@ -27,6 +27,27 @@
   }
 }
 
+/*
+ * The night edition, for Ramadan: a region of the page set under a painted
+ * night sky. The palette turns inside it, so buttons, cards and type keep
+ * working without knowing where they are.
+ */
+.night {
+  --paper: 11 20 44;
+  --leaf: 21 32 62;
+  --ink: 241 233 214;
+  --gold: 214 180 120;
+  --sage: 170 198 180;
+  --gold-ink: 214 180 120;
+  --rule: 54 68 106;
+  color-scheme: dark;
+  background-color: rgb(var(--paper));
+  /* The sky is veiled so that its stars sit behind the words and never read as marks among them. */
+  background-image: linear-gradient(rgb(var(--paper) / 0.42), rgb(var(--paper) / 0.42)), url("/art/night-sky.webp");
+  background-size: auto, 512px 512px;
+  color: rgb(var(--ink));
+}
+
 /* Large text mode: bigger type and firmer contrast, chosen by the reader. */
 :root[data-large="true"] {
   font-size: 118.75%;
@@ -182,7 +203,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-breathe {
+  .animate-breathe,
+  .animate-sway {
     animation: none !important;
   }
 
@@ -239,5 +261,17 @@
   .gold-leaf {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* A night panel prints as plain paper and ink. */
+  .night {
+    --paper: 255 255 255;
+    --leaf: 255 255 255;
+    --ink: 31 42 46;
+    --gold: 176 141 87;
+    --sage: 84 110 93;
+    --gold-ink: 120 92 46;
+    --rule: 221 212 194;
+    background: none;
   }
 }

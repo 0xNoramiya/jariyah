@@ -11,9 +11,10 @@ import {
   MAX_REMEMBRANCE_LENGTH,
   type Locale,
 } from "@/lib/constants";
-import { formatHijri } from "@/lib/dates";
+import { formatGregorian, formatHijri } from "@/lib/dates";
 import type { ReminderKind } from "@/lib/memorial-types";
 import type { TranslationChoice } from "@/lib/qf/types";
+import { addDays, FIRST_FAST_LEEWAY_DAYS, type RamadanPlan } from "@/lib/ramadan";
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
   ar: "العربية",
@@ -30,11 +31,23 @@ interface Props {
   defaultTranslations: Record<Locale, number | null>;
   hizbAvailable: boolean;
   initialLocale: Locale;
+  /** The coming Ramadan by the calculated calendar, when it is near enough to offer. */
+  ramadan: RamadanPlan | null;
+  /** The family came here to begin a Ramadan khatam. */
+  ramadanChosen: boolean;
   today: string;
   translations: TranslationChoice[];
 }
 
-export default function CreateForm({ defaultTranslations, hizbAvailable, initialLocale, today: serverToday, translations }: Props) {
+export default function CreateForm({
+  defaultTranslations,
+  hizbAvailable,
+  initialLocale,
+  ramadan,
+  ramadanChosen,
+  today: serverToday,
+  translations,
+}: Props) {
   const t = useTranslations();
 
   const [step, setStep] = useState(1);
@@ -50,6 +63,8 @@ export default function CreateForm({ defaultTranslations, hizbAvailable, initial
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [translationId, setTranslationId] = useState<number>(defaultTranslations[initialLocale] ?? 0);
   const [reminders, setReminders] = useState<ReminderKind[]>([]);
+  const [overRamadan, setOverRamadan] = useState(Boolean(ramadan) && ramadanChosen);
+  const [firstFast, setFirstFast] = useState(ramadan?.firstFast ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +77,8 @@ export default function CreateForm({ defaultTranslations, hizbAvailable, initial
   }, [serverToday]);
 
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(passedOn) && passedOn <= today;
-  const canContinue = step === 1 ? Boolean(nameLatin.trim()) && consent : step === 2 ? validDate : true;
+  const canContinue =
+    step === 1 ? Boolean(nameLatin.trim()) && consent : step === 2 ? validDate : !(ramadan && overRamadan) || Boolean(firstFast);
 
   const chooseLocale = (next: Locale) => {
     setLocale(next);
@@ -81,6 +97,7 @@ export default function CreateForm({ defaultTranslations, hizbAvailable, initial
           nameArabic,
           nameLatin,
           passedOn,
+          ramadanFirstFast: ramadan && overRamadan ? firstFast : null,
           remembrance,
           reminders,
           targetCount,
@@ -223,6 +240,41 @@ export default function CreateForm({ defaultTranslations, hizbAvailable, initial
       {step === 3 && (
         <div className="mt-5 flex animate-fade flex-col gap-7">
           <h2 className="font-serif text-2xl leading-snug">{t("create.goalTitle")}</h2>
+
+          {ramadan && (
+            <div className="card px-4 py-3.5 has-[:checked]:border-sage has-[:checked]:bg-sage/[0.06]">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  checked={overRamadan}
+                  className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--sage))]"
+                  onChange={(event) => setOverRamadan(event.target.checked)}
+                  type="checkbox"
+                />
+                <span>
+                  <span className="block font-medium">{t("ramadan.createOption")}</span>
+                  <span className="block text-sm text-ink/65">{t("ramadan.createOptionHint")}</span>
+                </span>
+              </label>
+              {overRamadan && (
+                <div className="mt-4 animate-fade">
+                  <label className="label" htmlFor="first-fast">
+                    {t("ramadan.firstFast")}
+                  </label>
+                  <input
+                    className="field"
+                    id="first-fast"
+                    max={addDays(ramadan.firstFast, FIRST_FAST_LEEWAY_DAYS)}
+                    min={addDays(ramadan.firstFast, -FIRST_FAST_LEEWAY_DAYS)}
+                    onChange={(event) => setFirstFast(event.target.value)}
+                    required
+                    type="date"
+                    value={firstFast}
+                  />
+                  <p className="hint">{t("ramadan.firstFastHint", { date: formatGregorian(ramadan.firstFast, locale) })}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           <fieldset>
             <legend className="label">{t("create.unit")}</legend>

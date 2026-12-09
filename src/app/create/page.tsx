@@ -6,6 +6,7 @@ import CreateForm from "@/components/create-form";
 import { LOCALES, localeOf, type Locale } from "@/lib/constants";
 import { defaultTranslationId, getHizbRanges, getTranslations as getQfTranslations } from "@/lib/qf/content";
 import type { TranslationChoice } from "@/lib/qf/types";
+import { seasonOf } from "@/lib/ramadan";
 import { readAuth } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { robots: { follow: false, index: false }, title: t("title") };
 }
 
-export default async function CreatePage() {
+export default async function CreatePage({ searchParams }: { searchParams: { ramadan?: string } }) {
   const t = await getTranslations();
   const locale = localeOf(await getLocale());
   const auth = await readAuth();
@@ -35,6 +36,8 @@ export default async function CreatePage() {
     );
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const season = seasonOf(today);
   let translations: TranslationChoice[] = [];
   const defaults = Object.fromEntries(LOCALES.map((item) => [item, null])) as Record<Locale, number | null>;
   let hizbAvailable = false;
@@ -66,7 +69,9 @@ export default async function CreatePage() {
         defaultTranslations={defaults}
         hizbAvailable={hizbAvailable}
         initialLocale={locale}
-        today={new Date().toISOString().slice(0, 10)}
+        ramadan={season.season === "none" ? null : season.plan}
+        ramadanChosen={searchParams.ramadan === "1"}
+        today={today}
         translations={translations}
       />
     </main>
