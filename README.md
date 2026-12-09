@@ -14,11 +14,15 @@ Built for the BuildGood hackathon, Quran track.
 - **Listening.** Someone who cannot read Arabic yet can listen with translation. Listens are counted on their own and never as khatam reading.
 - **Dua.** Every reading ends on a screen of Quranic duas with translation and audio. Anyone can open that screen and make dua without reading.
 - **Quran ID.** Signing in is needed only to create a memorial. A reader who signs in gets the reading added to their Quran.com activity and reading history.
-- **Organiser tools.** Share message in five languages, WhatsApp share, QR poster, printable keepsake, notes from readers (shown only if the family approves them), release a part, optional reminders, close or delete the memorial.
+- **Half-juz khatams.** The family can split the reading into 60 hizb for elderly readers, children or busy people.
+- **Reading without a signal.** A reader can keep their part on the device. Pages and fonts are held by a service worker, and a finish made offline is sent when the connection returns.
+- **Organiser tools.** Share message in five languages, WhatsApp share, a second message and preview card for the parts still open, QR poster, printable keepsake, notes from readers (shown only if the family approves them), release a part, invite another family member to help manage, close or delete the memorial.
+- **Optional days.** If the family chooses day 7, 40, 100 or the anniversary, they get a calendar file for their own phone. Jariyah sends no messages.
+- **Sadaqah jariyah link.** The family can attach a LaunchGood campaign they already run. It shows as a link; nothing is created on LaunchGood.
 - **Five languages:** Indonesian, English, Malay, Arabic and Urdu, with right-to-left layout, Hijri dates beside Gregorian ones, and a large-text mode.
 - **Share card** with the name, the dates and the mushaf's progress. It never carries Quran text.
 
-Not built yet: sending the reminders (they are stored, nothing delivers them), co-organisers, offline reading, masjid pages.
+Not built: surah goals (one surah read N times), masjid pages, and pushed or emailed reminders. The LaunchGood link is a plain link; the LaunchGood API is not called.
 
 ## Care taken
 
@@ -52,7 +56,7 @@ All Quran text, translation, tafsir, recitation audio and mushaf fonts come from
 
 Open the demo memorial and take any open part as a guest. No account is needed. To try the organiser side, sign in with a Quran ID and choose "Create a memorial".
 
-While the app runs against Quran Foundation's pre-live environment, only juz 1 and 2 can be opened and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2. With the production content client configured, all thirty juz and the four dua verses are served.
+Quran content is read with the production content client, so all thirty juz and the four dua verses are served. Sign-in runs against Quran ID's pre-live environment until the production user scopes are approved, so use a pre-live Quran ID account. If the app is ever pointed at pre-live for content too, only juz 1 and 2 open and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2.
 
 ## Run it
 
@@ -86,6 +90,7 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 - `src/lib/memorial.ts` holds every rule about claiming, finishing, releasing and expiring a part.
 - `src/lib/qf` is the only code that talks to the Content and User APIs. `src/lib/sdk.ts` builds the `@quranjs/api` clients.
 - `src/lib/events.ts` listens on one Postgres channel per server instance and fans changes out to the pages over server-sent events.
+- `public/sw.js` is the service worker for offline reading. It is registered in production builds only.
 - `src/lib/session.ts` seals sessions into httpOnly cookies. Quran ID tokens never reach the browser or the database.
 - `src/messages` has one file per language. English fills any gap.
 - `db/migrations` is plain SQL.
