@@ -22,6 +22,8 @@ Keep changes small, explicit and easy to review.
 - Never say reward is "sent", "transferred" or "delivered" to the deceased. `src/messages/messages.test.ts` enforces this.
 - No leaderboards, streaks or lists of who has not finished. Reader names never appear in public state.
 - No Quran text on share images.
+- Artwork in `public/art` is decoration: no people, no animals, no script. Never add generated calligraphy or generated Quran text, and look at every new image closely for stray letter-like marks before it ships.
+- Motion is rare and slow, and every animation has a reduced-motion path. No confetti or celebration effects: completion is quiet.
 - A new string goes into every language file. `en.json` is the source.
 
 ## SDK boundary

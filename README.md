@@ -34,7 +34,8 @@ Jariyah is built on what every school accepts, dua for the deceased, and leaves 
 - No fixed days by default. Reminders for day 7, 40, 100 and the anniversary are off unless the family turns them on, and the form says they are a custom, not a requirement.
 - No leaderboard and no list of who has not finished. Readers appear as "a reader"; the family sees a first name only when the reader allows it.
 - Only a signed-in family member creates a memorial. There is no cause-of-death field and no photo. Pages are unlisted and marked `noindex`, anyone can report one, and the organiser can close or delete it.
-- Completion is quiet: the mushaf is gold and a closing dua is offered.
+- Completion is quiet: the mushaf is gold, the leaf catches the light once, and a closing dua is offered.
+- The artwork carries no people, no animals and no script. Calligraphy and Quran text are never generated: the only Arabic of the Quran on any screen is the text served by Quran Foundation.
 
 The positions this rests on, as summarised in the build plan: Dar al-Ifta Egypt on reciting for the deceased; IslamQA answer 459033 on the early Shafi'i view and the consensus on dua and charity; Al-Risalah (2025) on NU and Muhammadiyah practice in Indonesia; Darul Iftaa Zambia on khatam arranged over WhatsApp.
 
@@ -103,5 +104,6 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 - Postgres with Drizzle ORM and `postgres`; `LISTEN/NOTIFY` for live updates.
 - iron-session for sealed cookies, `next/og` for share cards, `qrcode` for the poster.
 - IBM Plex Sans, IBM Plex Serif, IBM Plex Sans Arabic and Noto Naskh Arabic for the interface; QCF V2 page fonts from Quran Foundation for Quran text.
+- [Higgsfield](https://higgsfield.ai) made the artwork in `public/art`: the paper grain, the gold leaf, the illuminated medallion, divider and poster frame (GPT Image 2.6), and the short silent film of light through a lattice on the home page (Seedance 2.5, from a generated still). Every image and the film's frames were checked by eye for figures and stray script before use. The film is skipped for readers who ask for reduced motion or data saving.
 - Vitest, ESLint, and Playwright for checking screens during development.
 - The translations into Indonesian, Malay, Arabic and Urdu were drafted with Claude and need a native reader's review before launch.
