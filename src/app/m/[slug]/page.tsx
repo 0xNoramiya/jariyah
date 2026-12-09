@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import MemorialView from "@/components/memorial-view";
+import { MemorialSkeleton } from "@/components/skeleton";
 import { getMemorialBySlug, getState, resolveViewer } from "@/lib/memorial";
 import { chapterNamesForViewer } from "@/lib/viewer";
 
@@ -29,6 +31,18 @@ export default async function MemorialPage({ params }: { params: { slug: string 
     notFound();
   }
 
+  const t = await getTranslations("app");
+
+  return (
+    <Suspense fallback={<MemorialSkeleton label={t("loading")} />}>
+      <MemorialBody memorial={memorial} />
+    </Suspense>
+  );
+}
+
+type Memorial = NonNullable<Awaited<ReturnType<typeof getMemorialBySlug>>>;
+
+async function MemorialBody({ memorial }: { memorial: Memorial }) {
   const viewer = await resolveViewer(memorial);
   const [state, chapters] = await Promise.all([getState(memorial, viewer), chapterNamesForViewer()]);
 

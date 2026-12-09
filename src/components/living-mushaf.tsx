@@ -286,7 +286,12 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
                 fill={part.status === "done" && intro !== "wait" ? ON_GOLD : "rgb(var(--ink) / 0.5)"}
                 fontSize="6.6"
                 fontWeight="500"
-                style={{ fontVariantNumeric: "tabular-nums" }}
+                style={{
+                  fontVariantNumeric: "tabular-nums",
+                  // The numeral darkens as its own band is gilded, not ahead of it.
+                  transition: intro === "play" ? "fill 240ms ease" : undefined,
+                  transitionDelay: delay?.animationDelay,
+                }}
                 textAnchor="middle"
                 x={x + width - 7.5}
                 y={midY + 0.3}

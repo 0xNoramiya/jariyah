@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import JuzReader from "@/components/juz-reader";
+import { ReaderSkeleton } from "@/components/skeleton";
 import { getMemorialBySlug, getProgress, getState, resolveViewer } from "@/lib/memorial";
 import { getBasmalah, getPartPages } from "@/lib/qf/content";
 import { juzOfPart } from "@/lib/qf/structure";
@@ -37,9 +39,49 @@ export default async function ReadPage({
     redirect(`/m/${memorial.slug}`);
   }
 
+  const t = await getTranslations("app");
+
+  return (
+    <Suspense fallback={<ReaderSkeleton label={t("loading")} />}>
+      <ReaderBody
+        memorial={memorial}
+        mode={mode}
+        partNo={partNo}
+        signedIn={state.viewer.signedIn}
+        unit={state.khatam.unit}
+        verseFrom={part.verseFrom}
+        verseTo={part.verseTo}
+        viewer={viewer}
+      />
+    </Suspense>
+  );
+}
+
+type Memorial = NonNullable<Awaited<ReturnType<typeof getMemorialBySlug>>>;
+type State = Awaited<ReturnType<typeof getState>>;
+
+/** Everything that waits on Quran Foundation, so the page above can answer at once. */
+async function ReaderBody({
+  memorial,
+  mode,
+  partNo,
+  signedIn,
+  unit,
+  verseFrom,
+  verseTo,
+  viewer,
+}: {
+  memorial: Memorial;
+  mode: "listen" | "read";
+  partNo: number;
+  signedIn: boolean;
+  unit: State["khatam"]["unit"];
+  verseFrom: State["parts"][number]["verseFrom"];
+  verseTo: State["parts"][number]["verseTo"];
+  viewer: Awaited<ReturnType<typeof resolveViewer>>;
+}) {
   const t = await getTranslations();
   const format = await getFormatter();
-  const unit = state.khatam.unit;
   const partLabel = t(`units.${unit}`, { n: format.number(partNo) });
 
   const pages = await getPartPages(unit, partNo);
@@ -77,12 +119,12 @@ export default async function ReadPage({
       pageTo={pages.pageTo}
       partLabel={mode === "listen" ? `${partLabel} · ${t("reader.listening")}` : partLabel}
       partNo={partNo}
-      signedIn={state.viewer.signedIn}
+      signedIn={signedIn}
       slug={memorial.slug}
       startPage={startPage}
       translationId={translationId}
-      verseFrom={part.verseFrom}
-      verseTo={part.verseTo}
+      verseFrom={verseFrom}
+      verseTo={verseTo}
     />
   );
 }

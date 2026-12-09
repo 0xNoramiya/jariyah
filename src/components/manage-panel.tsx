@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import ConfirmSheet from "@/components/confirm-sheet";
 import { act, useTimeZone } from "@/lib/client";
 import { localeOf } from "@/lib/constants";
 import { formatDateTime, formatGregorian } from "@/lib/dates";
@@ -31,6 +32,7 @@ export default function ManagePanel({ inviteUrl, state, view }: Props) {
   const [sadaqah, setSadaqah] = useState(state.sadaqahUrl ?? "");
   const [sadaqahNote, setSadaqahNote] = useState<"invalid" | "saved" | null>(null);
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const saveSadaqah = async () => {
     setBusy(true);
@@ -266,11 +268,7 @@ export default function ManagePanel({ inviteUrl, state, view }: Props) {
             <button
               className="btn w-full border border-ink/25 text-ink/70 hover:border-ink/60"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(t("manage.deleteConfirm"))) {
-                  run({ action: "delete" }, () => router.push("/"));
-                }
-              }}
+              onClick={() => setDeleting(true)}
               type="button"
             >
               {t("manage.delete")}
@@ -279,6 +277,20 @@ export default function ManagePanel({ inviteUrl, state, view }: Props) {
           </div>
         )}
       </section>
+
+      <ConfirmSheet
+        busy={busy}
+        cancelLabel={t("app.cancel")}
+        closeLabel={t("app.close")}
+        confirmLabel={t("manage.delete")}
+        onCancel={() => setDeleting(false)}
+        onConfirm={() => {
+          setDeleting(false);
+          run({ action: "delete" }, () => router.push("/"));
+        }}
+        open={deleting}
+        title={t("manage.deleteConfirm")}
+      />
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import ConfirmSheet from "@/components/confirm-sheet";
 import LivingMushaf, { type MushafPart } from "@/components/living-mushaf";
 import { Divider, Shamsa } from "@/components/ornament";
 import Sheet from "@/components/sheet";
@@ -36,6 +37,7 @@ export default function MemorialView({ chapters, initial }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [reported, setReported] = useState(false);
+  const [asking, setAsking] = useState<"giveBack" | "report" | null>(null);
 
   const unit = state.khatam.unit;
   const partName = (no: number) => t(`units.${unit}`, { n: format.number(no) });
@@ -119,7 +121,8 @@ export default function MemorialView({ chapters, initial }: Props) {
   };
 
   const giveBack = async () => {
-    if (!mine || !window.confirm(t("memorial.giveBackConfirm"))) {
+    setAsking(null);
+    if (!mine) {
       return;
     }
 
@@ -135,10 +138,7 @@ export default function MemorialView({ chapters, initial }: Props) {
   };
 
   const report = async () => {
-    if (!window.confirm(t("memorial.reportConfirm"))) {
-      return;
-    }
-
+    setAsking(null);
     await act(state.slug, { action: "report" });
     setReported(true);
   };
@@ -309,7 +309,7 @@ export default function MemorialView({ chapters, initial }: Props) {
             <Link className="btn-ink flex-1" href={`/m/${state.slug}/read/${mine.no}`}>
               {t("memorial.continue")}
             </Link>
-            <button className="btn-quiet" onClick={giveBack} type="button">
+            <button className="btn-quiet" onClick={() => setAsking("giveBack")} type="button">
               {t("memorial.giveBack")}
             </button>
           </div>
@@ -374,11 +374,25 @@ export default function MemorialView({ chapters, initial }: Props) {
         {reported ? (
           t("memorial.reportDone")
         ) : (
-          <button className="underline decoration-ink/20 underline-offset-4 hover:text-ink/70" onClick={report} type="button">
+          <button
+            className="min-h-[2.75rem] underline decoration-ink/20 underline-offset-4 hover:text-ink/70"
+            onClick={() => setAsking("report")}
+            type="button"
+          >
             {t("memorial.report")}
           </button>
         )}
       </p>
+
+      <ConfirmSheet
+        cancelLabel={t("app.cancel")}
+        closeLabel={t("app.close")}
+        confirmLabel={asking === "report" ? t("memorial.report") : t("memorial.giveBack")}
+        onCancel={() => setAsking(null)}
+        onConfirm={asking === "report" ? report : giveBack}
+        open={asking !== null}
+        title={asking === "report" ? t("memorial.reportConfirm") : t("memorial.giveBackConfirm")}
+      />
 
       <Sheet
         closeLabel={t("app.close")}

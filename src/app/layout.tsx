@@ -12,7 +12,7 @@ const sans = IBM_Plex_Sans({
   display: "swap",
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
 });
 
 const serif = IBM_Plex_Serif({
@@ -20,21 +20,25 @@ const serif = IBM_Plex_Serif({
   style: ["normal", "italic"],
   subsets: ["latin", "latin-ext"],
   variable: "--font-serif",
-  weight: ["400", "500"],
+  weight: ["400"],
 });
 
+// The Arabic faces load when Arabic text is on the page, so readers of the
+// Latin-script languages do not download them up front.
 const arabicUi = IBM_Plex_Sans_Arabic({
   display: "swap",
+  preload: false,
   subsets: ["arabic"],
   variable: "--font-arabic-ui",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
 });
 
 const naskh = Noto_Naskh_Arabic({
   display: "swap",
+  preload: false,
   subsets: ["arabic"],
   variable: "--font-naskh",
-  weight: ["400", "500", "600"],
+  weight: ["400"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,6 +51,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
+  colorScheme: "light dark",
+  initialScale: 1,
+  // Android resizes the page when the keyboard opens, so a sheet's button stays in reach.
+  interactiveWidget: "resizes-content",
+  // Without this the safe-area insets used by the reader's bar and the sheets are always zero.
+  viewportFit: "cover",
+  width: "device-width",
   themeColor: [
     { color: "#F7F3EA", media: "(prefers-color-scheme: light)" },
     { color: "#14191B", media: "(prefers-color-scheme: dark)" },
