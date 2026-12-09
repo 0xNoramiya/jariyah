@@ -131,3 +131,16 @@ export const usePageFonts = (pages: number[]): boolean => {
 
   return ready === key;
 };
+
+/**
+ * The reader's time zone once the page is live. The server cannot know it, so
+ * the first render uses UTC on both sides and the clock time settles after.
+ */
+export const useTimeZone = (): string => {
+  const [timeZone, setTimeZone] = useState("UTC");
+  useEffect(() => {
+    setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  }, []);
+
+  return timeZone;
+};

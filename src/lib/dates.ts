@@ -32,12 +32,14 @@ export const formatHijri = (value: string | Date, locale: Locale): string =>
     year: "numeric",
   }).format(toDate(value));
 
-export const formatDateTime = (value: string | Date, locale: Locale): string =>
+/** A moment in the given time zone; without one, in the runtime's own. */
+export const formatDateTime = (value: string | Date, locale: Locale, timeZone?: string): string =>
   new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
     month: "short",
+    timeZone,
   }).format(new Date(value));
 
 export const formatNumber = (value: number, locale: Locale): string =>
