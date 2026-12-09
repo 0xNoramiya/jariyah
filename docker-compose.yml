@@ -1,0 +1,17 @@
+# Local Postgres for development. The app talks to it over a direct
+# connection so LISTEN/NOTIFY can drive the live mushaf.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: jariyah-pg
+    environment:
+      POSTGRES_USER: jariyah
+      POSTGRES_PASSWORD: jariyah
+      POSTGRES_DB: jariyah
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - jariyah-pg:/var/lib/postgresql/data
+
+volumes:
+  jariyah-pg:
