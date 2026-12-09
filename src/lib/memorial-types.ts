@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/constants";
 import type { PartUnit } from "@/lib/qf/structure";
+import type { RamadanPlan } from "@/lib/ramadan";
 
 // Shapes sent to the browser. No reader names appear in the public state.
 
@@ -40,6 +41,8 @@ export interface MemorialState {
   notes: { body: string; id: string }[];
   parts: StatePart[];
   passedOn: string;
+  /** Set when the family is completing this khatam over the nights of Ramadan. */
+  ramadan: RamadanPlan | null;
   remembrance: string | null;
   /** A LaunchGood campaign the family attached, or null. */
   sadaqahUrl: string | null;

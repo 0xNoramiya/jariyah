@@ -35,6 +35,8 @@ export const memorials = pgTable("memorials", {
   launchgoodCampaignId: text("launchgood_campaign_id"),
   masjidId: uuid("masjid_id").references(() => masjids.id),
   status: text("status").notNull().default("open"),
+  /** Set for a Ramadan khatam: the family's first day of fasting. */
+  ramadanFirstFast: date("ramadan_first_fast", { mode: "string" }),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 

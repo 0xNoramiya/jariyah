@@ -19,6 +19,7 @@ import { getConfig } from "@/lib/env";
 import { notifyMemorial } from "@/lib/events";
 import { getPartRanges, isKnownTranslation } from "@/lib/qf/content";
 import { isValidPartNo, type PartUnit } from "@/lib/qf/structure";
+import { addDays as addDaysTo, nightIsOverAt, nightOfPart, planFor, planOfStored } from "@/lib/ramadan";
 import {
   readAuth,
   readGuestReaderId,
@@ -281,6 +282,7 @@ export const getState = async (
       };
     }),
     passedOn: memorial.passedOn,
+    ramadan: memorial.ramadanFirstFast ? planOfStored(memorial.ramadanFirstFast) : null,
     remembrance: memorial.remembrance,
     sadaqahUrl: memorial.launchgoodCampaignId ? `${LAUNCHGOOD_ORIGIN}${memorial.launchgoodCampaignId}` : null,
     slug: memorial.slug,
@@ -304,6 +306,8 @@ export interface CreateMemorialInput {
   nameArabic?: unknown;
   nameLatin?: unknown;
   passedOn?: unknown;
+  /** The family's first day of fasting, for a khatam read over the nights of Ramadan. */
+  ramadanFirstFast?: unknown;
   remembrance?: unknown;
   reminders?: unknown;
   targetCount?: unknown;
@@ -329,6 +333,18 @@ export const createMemorial = async (
   }
 
   const passedOn = input.passedOn;
+
+  // A Ramadan khatam needs a first day near a real Ramadan that is not already over.
+  let ramadanFirstFast: string | null = null;
+  if (input.ramadanFirstFast !== undefined && input.ramadanFirstFast !== null && input.ramadanFirstFast !== "") {
+    const plan = isIsoDate(input.ramadanFirstFast) ? planFor(input.ramadanFirstFast) : null;
+    if (!plan || addDaysTo(plan.firstFast, plan.nights) < today) {
+      return { error: "invalid", ok: false };
+    }
+
+    ramadanFirstFast = plan.firstFast;
+  }
+
   const requestedTranslation = Number(input.translationId);
   const translationId =
     Number.isInteger(requestedTranslation) &&
@@ -354,7 +370,7 @@ export const createMemorial = async (
       await db.transaction(async (tx) => {
         const [memorial] = await tx
           .insert(memorials)
-          .values({ locale, nameArabic, nameLatin, passedOn, remembrance, slug, translationId })
+          .values({ locale, nameArabic, nameLatin, passedOn, ramadanFirstFast, remembrance, slug, translationId })
           .returning({ id: memorials.id });
 
         await tx.insert(organisers).values({ memorialId: memorial.id, qfSub: organiserSub });
@@ -430,6 +446,13 @@ export const claimPart = async (
   const showNameToFamily = input.showNameToFamily === true;
   let createdGuestId: string | null = null;
 
+  // In a Ramadan khatam a part chosen ahead of time waits for its own night.
+  // Only the first khatam follows the nights; a later round is read freely.
+  const plan = memorial.ramadanFirstFast && khatam.round === 1 ? planOfStored(memorial.ramadanFirstFast) : null;
+  const heldUntil = plan
+    ? nightIsOverAt(plan.firstFast, nightOfPart(partNo, plan.nights, khatam.unit as PartUnit))
+    : null;
+
   const result = await getDb().transaction(async (tx) => {
     let readerId = viewer.reader?.id ?? null;
 
@@ -476,7 +499,10 @@ export const claimPart = async (
          set status = 'claimed',
              reader_id = ${readerId},
              claimed_at = now(),
-             expires_at = now() + make_interval(hours => ${khatam.claimHours})
+             expires_at = greatest(
+               now() + make_interval(hours => ${khatam.claimHours}),
+               ${heldUntil ? sql`${heldUntil.toISOString()}::timestamptz` : sql`now()`}
+             )
        where khatam_id = ${khatam.id} and part_no = ${partNo} and status = 'open'
       returning id
     `);

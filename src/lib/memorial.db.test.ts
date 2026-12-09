@@ -33,6 +33,7 @@ import {
   releasePart,
   type Viewer,
 } from "@/lib/memorial";
+import { addDays, nightIsOverAt, ramadanAround } from "@/lib/ramadan";
 
 const guest = (): Viewer => ({ isOrganiser: false, name: null, reader: null, sub: null });
 
@@ -60,8 +61,6 @@ describe.skipIf(!process.env.DATABASE_URL)("claims", () => {
     if (memorial) {
       await getDb().delete(schema.memorials).where(eq(schema.memorials.id, memorial.id));
     }
-
-    await getSql().end({ timeout: 2 });
   });
 
   it("opens with thirty open parts", async () => {
@@ -131,6 +130,85 @@ describe.skipIf(!process.env.DATABASE_URL)("claims", () => {
 
     expect(JSON.stringify(await getState(memorial, guest()))).not.toContain("Zaynab");
   });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)("a Ramadan khatam", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const coming = ramadanAround(today);
+  const details = { locale: "en", nameLatin: "Test Ramadan", passedOn: "2026-05-09", translationId: 0 };
+  let memorial: Memorial;
+
+  beforeAll(async () => {
+    const created = await createMemorial({ ...details, ramadanFirstFast: coming.firstFast }, "test-organiser");
+    if (!created.ok) {
+      throw new Error(`could not create a Ramadan khatam: ${created.error}`);
+    }
+
+    memorial = (await getMemorialBySlug(created.slug)) as Memorial;
+  });
+
+  afterAll(async () => {
+    if (memorial) {
+      await getDb().delete(schema.memorials).where(eq(schema.memorials.id, memorial.id));
+    }
+  });
+
+  it("carries the family's first day of fasting and the month's length", async () => {
+    const state = await getState(memorial, guest());
+    expect(state.ramadan).toEqual(coming);
+  });
+
+  it("takes a first day a little apart from the calculated one, as a sighting may be", async () => {
+    const created = await createMemorial({ ...details, ramadanFirstFast: addDays(coming.firstFast, 1) }, "test-organiser");
+    expect(created.ok).toBe(true);
+    if (created.ok) {
+      await getDb().delete(schema.memorials).where(eq(schema.memorials.slug, created.slug));
+    }
+  });
+
+  it("refuses a first day that is no Ramadan, or one already over", async () => {
+    // Twelve days before the month is outside any sighting; the month a year back has ended.
+    for (const ramadanFirstFast of [addDays(coming.firstFast, -12), addDays(coming.firstFast, -354), "not a date"]) {
+      const created = await createMemorial({ ...details, ramadanFirstFast }, "test-organiser");
+      expect(created, String(ramadanFirstFast)).toMatchObject({ error: "invalid", ok: false });
+    }
+  });
+
+  it("holds a part chosen ahead until its own night has passed", async () => {
+    const claimed = await claimPart(memorial, 20, guest());
+    expect(claimed.ok).toBe(true);
+    if (!claimed.ok) {
+      return;
+    }
+
+    const state = await getState(memorial, await asReader(claimed.readerId));
+    const mine = state.parts.find((part) => part.no === 20);
+    const nightOver = nightIsOverAt(coming.firstFast, 20);
+    const usualHold = Date.now() + state.khatam.claimHours * 3_600_000;
+
+    expect(mine?.mine).toBe(true);
+    // Whichever is later: the usual hold, or the end of the part's night.
+    expect(new Date(mine?.expiresAt ?? 0).getTime()).toBeGreaterThanOrEqual(nightOver.getTime());
+    if (nightOver.getTime() > usualHold) {
+      expect(new Date(mine?.expiresAt ?? 0).toISOString()).toBe(nightOver.toISOString());
+    }
+  });
+
+  it("still lets a reader hold only one part", async () => {
+    const first = await claimPart(memorial, 3, guest());
+    expect(first.ok).toBe(true);
+    if (!first.ok) {
+      return;
+    }
+
+    expect(await claimPart(memorial, 4, await asReader(first.readerId))).toMatchObject({ error: "has_claim", ok: false, partNo: 3 });
+  });
+});
+
+afterAll(async () => {
+  if (process.env.DATABASE_URL) {
+    await getSql().end({ timeout: 2 });
+  }
 });
 
 describe("reminder dates", () => {
