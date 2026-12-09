@@ -9,6 +9,12 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     serverComponentsExternalPackages: ["postgres"],
+    // Share cards read their typefaces from disk; make sure a serverless bundle carries them.
+    outputFileTracingIncludes: {
+      "/opengraph-image": ["./src/assets/**"],
+      "/m/[slug]/opengraph-image": ["./src/assets/**"],
+      "/m/[slug]/open/opengraph-image": ["./src/assets/**"],
+    },
   },
 };
 
