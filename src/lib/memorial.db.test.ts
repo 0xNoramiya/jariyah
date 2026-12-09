@@ -27,6 +27,8 @@ import {
   finishPart,
   getMemorialBySlug,
   getState,
+  launchGoodPath,
+  nextAnniversary,
   releaseExpiredClaims,
   releasePart,
   type Viewer,
@@ -128,5 +130,25 @@ describe.skipIf(!process.env.DATABASE_URL)("claims", () => {
     expect(named.ok).toBe(true);
 
     expect(JSON.stringify(await getState(memorial, guest()))).not.toContain("Zaynab");
+  });
+});
+
+describe("reminder dates", () => {
+  it("puts the anniversary a year on, not on the day of passing", () => {
+    expect(nextAnniversary("2026-12-10", new Date("2026-12-09T18:00:00Z"))).toBe("2027-12-10");
+    expect(nextAnniversary("2026-12-10", new Date("2026-12-10T08:00:00Z"))).toBe("2027-12-10");
+    expect(nextAnniversary("2020-03-05", new Date("2026-12-10T08:00:00Z"))).toBe("2027-03-05");
+  });
+});
+
+describe("sadaqah link", () => {
+  it("accepts only LaunchGood campaign addresses", () => {
+    expect(launchGoodPath("https://www.launchgood.com/v4/campaign/a_well_in_their_name")).toBe("/v4/campaign/a_well_in_their_name");
+    expect(launchGoodPath("https://launchgood.com/campaign/x1")).toBe("/campaign/x1");
+    expect(launchGoodPath("http://www.launchgood.com/campaign/x1")).toBeNull();
+    expect(launchGoodPath("https://launchgood.com.evil.example/campaign/x1")).toBeNull();
+    expect(launchGoodPath("https://evil.example/?u=https://www.launchgood.com/campaign/x1")).toBeNull();
+    expect(launchGoodPath("javascript:alert(1)")).toBeNull();
+    expect(launchGoodPath("")).toBeNull();
   });
 });

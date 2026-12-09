@@ -15,6 +15,7 @@ import {
 } from "@/lib/constants";
 import { getDb, schema } from "@/lib/db";
 import type { Khatam, Memorial, Reader } from "@/lib/db/schema";
+import { getConfig } from "@/lib/env";
 import { notifyMemorial } from "@/lib/events";
 import { getPartRanges, isKnownTranslation } from "@/lib/qf/content";
 import { isValidPartNo, type PartUnit } from "@/lib/qf/structure";
@@ -49,6 +50,8 @@ export type ServiceError =
 
 export interface Viewer {
   isOrganiser: boolean;
+  /** The family member who created the page. */
+  isOwner?: boolean;
   name: string | null;
   reader: Reader | null;
   sub: string | null;
@@ -79,13 +82,11 @@ const addDays = (isoDate: string, days: number): string => {
   return date.toISOString().slice(0, 10);
 };
 
-const nextAnniversary = (isoDate: string): string => {
+/** The first anniversary still ahead, never the day of passing itself. */
+export const nextAnniversary = (isoDate: string, now: Date = new Date()): string => {
   const passed = new Date(`${isoDate}T00:00:00Z`);
-  const today = new Date();
-  const candidate = new Date(
-    Date.UTC(today.getUTCFullYear(), passed.getUTCMonth(), passed.getUTCDate()),
-  );
-  if (candidate.getTime() <= today.getTime()) {
+  const candidate = new Date(Date.UTC(passed.getUTCFullYear() + 1, passed.getUTCMonth(), passed.getUTCDate()));
+  while (candidate.getTime() <= now.getTime()) {
     candidate.setUTCFullYear(candidate.getUTCFullYear() + 1);
   }
 
@@ -136,6 +137,7 @@ export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
   const auth = await readAuth();
   let reader: Reader | null = null;
   let isOrganiser = false;
+  let isOwner = false;
 
   if (auth) {
     const [[organiser], [own]] = await Promise.all([
@@ -151,6 +153,7 @@ export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
         .limit(1),
     ]);
     isOrganiser = Boolean(organiser);
+    isOwner = organiser?.role === "owner";
     reader = own ?? null;
   }
 
@@ -171,6 +174,7 @@ export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
 
   return {
     isOrganiser,
+    isOwner,
     name: auth?.name ?? null,
     reader,
     sub: auth?.sub ?? null,
@@ -278,11 +282,13 @@ export const getState = async (
     }),
     passedOn: memorial.passedOn,
     remembrance: memorial.remembrance,
+    sadaqahUrl: memorial.launchgoodCampaignId ? `${LAUNCHGOOD_ORIGIN}${memorial.launchgoodCampaignId}` : null,
     slug: memorial.slug,
     status: memorial.status as MemorialState["status"],
     translationId: memorial.translationId || null,
     viewer: {
       isOrganiser: viewer.isOrganiser,
+      isOwner: Boolean(viewer.isOwner),
       readerName: viewer.reader?.displayName || null,
       signedIn: Boolean(viewer.sub),
       signedInName: viewer.name,
@@ -768,7 +774,7 @@ export const getOrganiserView = async (memorial: Memorial): Promise<OrganiserVie
   const db = getDb();
   const khatam = await getCurrentKhatam(memorial.id);
 
-  const [partRows, noteRows, reminderRows] = await Promise.all([
+  const [partRows, noteRows, reminderRows, organiserRows] = await Promise.all([
     khatam
       ? db
           .select({
@@ -799,9 +805,11 @@ export const getOrganiserView = async (memorial: Memorial): Promise<OrganiserVie
       .orderBy(desc(notes.createdAt))
       .limit(200),
     db.select({ kind: reminders.kind, sendOn: reminders.sendOn }).from(reminders).where(eq(reminders.memorialId, memorial.id)),
+    db.select({ sub: organisers.qfSub }).from(organisers).where(eq(organisers.memorialId, memorial.id)),
   ]);
 
   return {
+    organisers: organiserRows.length,
     notes: noteRows.map((note) => ({
       body: note.body,
       createdAt: note.createdAt.toISOString(),
@@ -893,11 +901,97 @@ export const setMemorialStatus = async (
 };
 
 export const deleteMemorial = async (memorial: Memorial, viewer: Viewer): Promise<ServiceResult> => {
-  if (!viewer.isOrganiser) {
+  // Only the family member who created the page removes it.
+  if (!viewer.isOwner) {
     return { error: "forbidden", ok: false };
   }
 
   await getDb().delete(memorials).where(eq(memorials.id, memorial.id));
+  await notifyMemorial(memorial.id);
+  return { ok: true };
+};
+
+// ---- Co-organisers ----
+
+const INVITE_DAYS = 7;
+
+const signInvite = (memorialId: string, expires: number): string =>
+  crypto.createHmac("sha256", getConfig().sessionSecret).update(`invite:${memorialId}:${expires}`).digest("base64url");
+
+/** A link token that lets one more family member manage the page. Valid for a week. */
+export const createOrganiserInvite = (memorial: Memorial): string => {
+  const expires = Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000;
+  return `${expires}.${signInvite(memorial.id, expires)}`;
+};
+
+export const isValidOrganiserInvite = (memorial: Memorial, token: unknown): boolean => {
+  const [expiresText, signature] = typeof token === "string" ? token.split(".") : [];
+  const expires = Number(expiresText);
+  if (!signature || !Number.isFinite(expires) || expires < Date.now()) {
+    return false;
+  }
+
+  const expected = Buffer.from(signInvite(memorial.id, expires));
+  const given = Buffer.from(signature);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+};
+
+export const acceptOrganiserInvite = async (
+  memorial: Memorial,
+  viewer: Viewer,
+  token: unknown,
+): Promise<ServiceResult> => {
+  if (!viewer.sub) {
+    return { error: "forbidden", ok: false };
+  }
+
+  if (!isValidOrganiserInvite(memorial, token)) {
+    return { error: "invalid", ok: false };
+  }
+
+  await getDb()
+    .insert(organisers)
+    .values({ memorialId: memorial.id, qfSub: viewer.sub, role: "co" })
+    .onConflictDoNothing();
+  return { ok: true };
+};
+
+// ---- Sadaqah jariyah link ----
+
+const LAUNCHGOOD_ORIGIN = "https://www.launchgood.com";
+
+/** The path of a LaunchGood campaign address, or null for anything else. */
+export const launchGoodPath = (value: unknown): string | null => {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  try {
+    const url = new URL(value.trim());
+    const isLaunchGood = url.protocol === "https:" && /^(www\.)?launchgood\.com$/.test(url.hostname);
+    return isLaunchGood && /^\/[\w\-/.~%]{2,200}$/.test(url.pathname) ? url.pathname : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Attaches a campaign the family already runs. Nothing is created on LaunchGood. */
+export const setSadaqahLink = async (
+  memorial: Memorial,
+  viewer: Viewer,
+  value: unknown,
+): Promise<ServiceResult> => {
+  if (!viewer.isOrganiser) {
+    return { error: "forbidden", ok: false };
+  }
+
+  const cleared = typeof value !== "string" || !value.trim();
+  const path = cleared ? null : launchGoodPath(value);
+  if (!cleared && !path) {
+    return { error: "invalid", ok: false };
+  }
+
+  await getDb().update(memorials).set({ launchgoodCampaignId: path }).where(eq(memorials.id, memorial.id));
   await notifyMemorial(memorial.id);
   return { ok: true };
 };

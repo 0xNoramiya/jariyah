@@ -139,7 +139,9 @@
     "partMine": "{part}: yours",
     "allTaken": "Every part is being read or finished. You can still make dua.",
     "notFoundTitle": "This memorial could not be found",
-    "notFoundBody": "The link may be mistyped, or the family may have removed the page."
+    "notFoundBody": "The link may be mistyped, or the family may have removed the page.",
+    "sadaqah": "Give sadaqah jariyah in their name",
+    "sadaqahHint": "Opens the family's campaign on LaunchGood."
   },
   "claim": {
     "pick": "Choose a part",
@@ -183,7 +185,12 @@
     "listening": "Listening",
     "listenMode": "Listen with translation",
     "listenDone": "I listened",
-    "listenHint": "Listening is counted on its own, not as khatam reading."
+    "listenHint": "Listening is counted on its own, not as khatam reading.",
+    "offline": "Keep this part on this device",
+    "offlineSaving": "Saving page {done} of {total}",
+    "offlineSaved": "Saved. You can read this part without a connection.",
+    "offlineHint": "For reading where the signal is weak. Recitation audio still needs a connection.",
+    "offlineNow": "You are offline. Your reading will be marked when the connection returns."
   },
   "dua": {
     "title": "Dua for {name}",
@@ -238,6 +245,19 @@
     "posterLine": "Scan to read a part or make dua",
     "notOrganiser": "Only the family member who created this memorial can manage it.",
     "partsNone": "No part has been taken yet.",
-    "partsOpen": "{count, plural, one {# part is} other {# parts are}} still open."
+    "partsOpen": "{count, plural, one {# part is} other {# parts are}} still open.",
+    "calendar": "Add these days to your calendar",
+    "invite": "Invite a family member to help",
+    "inviteHint": "{count, plural, one {You manage this page alone.} other {# people manage this page.}} Send this link to one family member. They sign in with Quran ID and can then manage the page with you. The link works for 7 days.",
+    "sadaqah": "Sadaqah jariyah link (optional)",
+    "sadaqahHint": "Paste the address of a LaunchGood campaign set up in their name. It appears on the page as a link.",
+    "sadaqahSave": "Save",
+    "sadaqahInvalid": "That does not look like a LaunchGood campaign address."
+  },
+  "join": {
+    "title": "Help manage the memorial for {name}",
+    "body": "You will be able to share the page, approve notes from readers and release a part that someone cannot finish.",
+    "accept": "Yes, I will help",
+    "expired": "This invitation is no longer valid. Please ask the family for a new one."
   }
 }

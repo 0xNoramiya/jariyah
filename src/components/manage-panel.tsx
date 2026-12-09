@@ -5,21 +5,53 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { act } from "@/lib/client";
+import { act, useTimeZone } from "@/lib/client";
 import { localeOf } from "@/lib/constants";
 import { formatDateTime, formatGregorian } from "@/lib/dates";
 import type { MemorialState, OrganiserView, ReminderKind } from "@/lib/memorial-types";
 
 const REMINDERS: readonly ReminderKind[] = ["day7", "day40", "day100", "anniversary"];
 
-export default function ManagePanel({ state, view }: { state: MemorialState; view: OrganiserView }) {
+interface Props {
+  /** Present for the owner only. */
+  inviteUrl: string | null;
+  state: MemorialState;
+  view: OrganiserView;
+}
+
+export default function ManagePanel({ inviteUrl, state, view }: Props) {
   const t = useTranslations();
   const locale = localeOf(useLocale());
   const format = useFormatter();
+  const timeZone = useTimeZone();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [reminders, setReminders] = useState<ReminderKind[]>(view.reminders.map((item) => item.kind));
   const [saved, setSaved] = useState(false);
+  const [sadaqah, setSadaqah] = useState(state.sadaqahUrl ?? "");
+  const [sadaqahNote, setSadaqahNote] = useState<"invalid" | "saved" | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const saveSadaqah = async () => {
+    setBusy(true);
+    const result = await act(state.slug, { action: "sadaqah", url: sadaqah });
+    setBusy(false);
+    setSadaqahNote(result.ok ? "saved" : "invalid");
+  };
+
+  const copyInvite = async () => {
+    if (!inviteUrl) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked: the link is shown below to copy by hand */
+    }
+  };
 
   const partName = (no: number) => t(`units.${state.khatam.unit}`, { n: format.number(no) });
 
@@ -108,7 +140,7 @@ export default function ManagePanel({ state, view }: { state: MemorialState; vie
               </span>
               {part.status === "claimed" && (
                 <span className="flex items-center gap-2">
-                  {part.expiresAt && <span className="text-[0.75rem] text-ink/65">{formatDateTime(part.expiresAt, locale)}</span>}
+                  {part.expiresAt && <span className="text-[0.75rem] text-ink/65">{formatDateTime(part.expiresAt, locale, timeZone)}</span>}
                   <button className="btn-quiet min-h-[2.75rem] text-sm" disabled={busy} onClick={() => run({ action: "release", partNo: part.no })} type="button">
                     {t("manage.release")}
                   </button>
@@ -147,7 +179,66 @@ export default function ManagePanel({ state, view }: { state: MemorialState; vie
           ))}
         </div>
         <p className="hint">{t("create.remindersHint")}</p>
+        {reminders.length > 0 && (
+          <a className="btn-line mt-3 w-full" download href={`/api/m/${state.slug}/calendar`}>
+            {t("manage.calendar")}
+          </a>
+        )}
       </section>
+
+      <section className="mt-12">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveSadaqah();
+          }}
+        >
+          <label className="label" htmlFor="sadaqah-url">
+            {t("manage.sadaqah")}
+          </label>
+          <div className="flex gap-2">
+            <input
+              autoComplete="off"
+              className="field min-w-0 flex-1"
+              dir="ltr"
+              id="sadaqah-url"
+              inputMode="url"
+              onChange={(event) => {
+                setSadaqah(event.target.value);
+                setSadaqahNote(null);
+              }}
+              placeholder="https://www.launchgood.com/…"
+              type="url"
+              value={sadaqah}
+            />
+            <button className="btn-line shrink-0 px-5" disabled={busy} type="submit">
+              {t("manage.sadaqahSave")}
+            </button>
+          </div>
+          <p aria-live="polite" className="hint">
+            {sadaqahNote === "invalid"
+              ? t("manage.sadaqahInvalid")
+              : sadaqahNote === "saved"
+                ? t("manage.remindersSaved")
+                : t("manage.sadaqahHint")}
+          </p>
+        </form>
+      </section>
+
+      {inviteUrl && (
+        <section className="mt-12">
+          <h2 className="eyebrow mb-3">{t("manage.invite")}</h2>
+          <div className="card flex items-center gap-2 py-2 pe-2 ps-4">
+            <p className="min-w-0 flex-1 truncate text-[0.9rem]" dir="ltr">
+              {inviteUrl.replace(/^https?:\/\//, "")}
+            </p>
+            <button className="btn-line min-h-[2.75rem] shrink-0 px-4 text-sm" onClick={copyInvite} type="button">
+              <span aria-live="polite">{copied ? t("share.copied") : t("share.copy")}</span>
+            </button>
+          </div>
+          <p className="hint">{t("manage.inviteHint", { count: view.organisers })}</p>
+        </section>
+      )}
 
       <section className="mt-12 flex flex-col gap-3">
         <Link className="btn-line" href={`/m/${state.slug}/poster`}>
@@ -170,21 +261,23 @@ export default function ManagePanel({ state, view }: { state: MemorialState; vie
           </button>
           <p className="hint">{t("manage.closeHint")}</p>
         </div>
-        <div>
-          <button
-            className="btn w-full border border-ink/25 text-ink/70 hover:border-ink/60"
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm(t("manage.deleteConfirm"))) {
-                run({ action: "delete" }, () => router.push("/"));
-              }
-            }}
-            type="button"
-          >
-            {t("manage.delete")}
-          </button>
-          <p className="hint">{t("manage.deleteHint")}</p>
-        </div>
+        {state.viewer.isOwner && (
+          <div>
+            <button
+              className="btn w-full border border-ink/25 text-ink/70 hover:border-ink/60"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(t("manage.deleteConfirm"))) {
+                  run({ action: "delete" }, () => router.push("/"));
+                }
+              }}
+              type="button"
+            >
+              {t("manage.delete")}
+            </button>
+            <p className="hint">{t("manage.deleteHint")}</p>
+          </div>
+        )}
       </section>
     </main>
   );

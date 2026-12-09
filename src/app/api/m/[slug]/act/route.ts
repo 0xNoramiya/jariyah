@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { fail, isSameOrigin, json, loadMemorial, readBody } from "@/lib/http";
 import {
+  acceptOrganiserInvite,
   addNote,
   claimPart,
   deleteMemorial,
@@ -16,6 +17,7 @@ import {
   setMemorialStatus,
   setNoteStatus,
   setReminders,
+  setSadaqahLink,
   startAnotherKhatam,
 } from "@/lib/memorial";
 import { creditReading, saveReadingSession } from "@/lib/qf/user";
@@ -132,6 +134,16 @@ export async function POST(request: NextRequest, { params }: { params: { slug: s
     case "another": {
       const result = await startAnotherKhatam(memorial, viewer);
       return result.ok ? json({ ok: true, state: await getState(memorial, viewer) }) : fail(result.error);
+    }
+
+    case "sadaqah": {
+      const result = await setSadaqahLink(memorial, viewer, body.url);
+      return result.ok ? json(result) : fail(result.error);
+    }
+
+    case "join": {
+      const result = await acceptOrganiserInvite(memorial, viewer, body.token);
+      return result.ok ? json(result) : fail(result.error);
     }
 
     case "delete": {

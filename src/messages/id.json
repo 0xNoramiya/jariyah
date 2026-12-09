@@ -139,7 +139,9 @@
     "partMine": "{part}: bagian Anda",
     "allTaken": "Semua bagian sedang dibaca atau sudah selesai. Anda tetap dapat berdoa.",
     "notFoundTitle": "Halaman kenangan ini tidak ditemukan",
-    "notFoundBody": "Tautannya mungkin salah ketik, atau keluarga telah menghapus halaman ini."
+    "notFoundBody": "Tautannya mungkin salah ketik, atau keluarga telah menghapus halaman ini.",
+    "sadaqah": "Bersedekah jariyah atas namanya",
+    "sadaqahHint": "Membuka kampanye keluarga di LaunchGood."
   },
   "claim": {
     "pick": "Pilih satu bagian",
@@ -183,7 +185,12 @@
     "listening": "Mendengarkan",
     "listenMode": "Dengarkan dengan terjemahan",
     "listenDone": "Saya sudah mendengarkan",
-    "listenHint": "Mendengarkan dihitung tersendiri, bukan sebagai bacaan khatam."
+    "listenHint": "Mendengarkan dihitung tersendiri, bukan sebagai bacaan khatam.",
+    "offline": "Simpan bagian ini di perangkat ini",
+    "offlineSaving": "Menyimpan halaman {done} dari {total}",
+    "offlineSaved": "Tersimpan. Bagian ini dapat dibaca tanpa koneksi.",
+    "offlineHint": "Untuk membaca di tempat yang sinyalnya lemah. Audio tilawah tetap memerlukan koneksi.",
+    "offlineNow": "Anda sedang luring. Bacaan Anda akan ditandai saat koneksi kembali."
   },
   "dua": {
     "title": "Doa untuk {name}",
@@ -238,6 +245,19 @@
     "posterLine": "Pindai untuk membaca satu bagian atau berdoa",
     "notOrganiser": "Hanya anggota keluarga yang membuat halaman kenangan ini yang dapat mengelolanya.",
     "partsNone": "Belum ada bagian yang diambil.",
-    "partsOpen": "{count, plural, one {# bagian} other {# bagian}} masih tersedia."
+    "partsOpen": "{count, plural, one {# bagian} other {# bagian}} masih tersedia.",
+    "calendar": "Tambahkan hari-hari ini ke kalender Anda",
+    "invite": "Ajak anggota keluarga untuk membantu",
+    "inviteHint": "{count, plural, one {Anda mengelola halaman ini sendiri.} other {# orang mengelola halaman ini.}} Kirim tautan ini kepada satu anggota keluarga. Setelah masuk dengan Quran ID, ia dapat ikut mengelola halaman ini. Tautan berlaku 7 hari.",
+    "sadaqah": "Tautan sedekah jariyah (opsional)",
+    "sadaqahHint": "Tempel alamat kampanye LaunchGood yang dibuat atas namanya. Alamat itu tampil di halaman sebagai tautan.",
+    "sadaqahSave": "Simpan",
+    "sadaqahInvalid": "Itu tampaknya bukan alamat kampanye LaunchGood."
+  },
+  "join": {
+    "title": "Bantu mengelola halaman kenangan {name}",
+    "body": "Anda dapat membagikan halaman, menyetujui pesan dari pembaca, dan melepas bagian yang tidak sempat diselesaikan seseorang.",
+    "accept": "Ya, saya bersedia membantu",
+    "expired": "Undangan ini sudah tidak berlaku. Mohon minta undangan baru kepada keluarga."
   }
 }

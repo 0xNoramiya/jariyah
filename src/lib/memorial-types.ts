@@ -41,11 +41,15 @@ export interface MemorialState {
   parts: StatePart[];
   passedOn: string;
   remembrance: string | null;
+  /** A LaunchGood campaign the family attached, or null. */
+  sadaqahUrl: string | null;
   slug: string;
   status: "closed" | "complete" | "open";
   translationId: number | null;
   viewer: {
     isOrganiser: boolean;
+    /** The family member who created the page; co-organisers cannot delete it. */
+    isOwner: boolean;
     readerName: string | null;
     signedIn: boolean;
     signedInName: string | null;
@@ -53,6 +57,8 @@ export interface MemorialState {
 }
 
 export interface OrganiserView {
+  /** How many people manage this memorial. */
+  organisers: number;
   notes: {
     body: string;
     createdAt: string;

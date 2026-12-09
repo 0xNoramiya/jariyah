@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import LivingMushaf, { type MushafPart } from "@/components/living-mushaf";
 import Sheet from "@/components/sheet";
-import { act, useMemorialState } from "@/lib/client";
+import { act, useMemorialState, useTimeZone } from "@/lib/client";
 import { localeOf } from "@/lib/constants";
 import { formatDateTime, formatGregorian, formatHijri } from "@/lib/dates";
 import type { MemorialState, StatePart } from "@/lib/memorial-types";
@@ -23,6 +23,7 @@ export default function MemorialView({ chapters, initial }: Props) {
   const t = useTranslations();
   const locale = localeOf(useLocale());
   const format = useFormatter();
+  const timeZone = useTimeZone();
   const router = useRouter();
   const search = useSearchParams();
   const { refresh, state } = useMemorialState(initial);
@@ -296,7 +297,7 @@ export default function MemorialView({ chapters, initial }: Props) {
                 <span aria-hidden className="mx-2 text-ink/25">
                   ·
                 </span>
-                {t("memorial.heldUntil", { date: formatDateTime(mine.expiresAt, locale) })}
+                {t("memorial.heldUntil", { date: formatDateTime(mine.expiresAt, locale, timeZone) })}
               </>
             )}
           </p>
@@ -338,6 +339,18 @@ export default function MemorialView({ chapters, initial }: Props) {
             {t("reader.listenMode")}
           </Link>
         </section>
+      )}
+
+      {state.sadaqahUrl && (
+        <a
+          className="card no-print mt-8 block px-5 py-4 hover:border-sage"
+          href={state.sadaqahUrl}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <span className="block font-serif text-[1.05rem]">{t("memorial.sadaqah")}</span>
+          <span className="mt-0.5 block text-[0.85rem] text-ink/65">{t("memorial.sadaqahHint")}</span>
+        </a>
       )}
 
       {state.notes.length > 0 && (

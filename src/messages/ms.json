@@ -139,7 +139,9 @@
     "partMine": "{part}: bahagian anda",
     "allTaken": "Semua bahagian sedang dibaca atau sudah selesai. Anda masih boleh berdoa.",
     "notFoundTitle": "Halaman kenangan ini tidak dijumpai",
-    "notFoundBody": "Pautan mungkin tersalah taip, atau keluarga telah memadamkan halaman ini."
+    "notFoundBody": "Pautan mungkin tersalah taip, atau keluarga telah memadamkan halaman ini.",
+    "sadaqah": "Bersedekah jariah atas nama arwah",
+    "sadaqahHint": "Membuka kempen keluarga di LaunchGood."
   },
   "claim": {
     "pick": "Pilih satu bahagian",
@@ -183,7 +185,12 @@
     "listening": "Mendengar",
     "listenMode": "Dengar dengan terjemahan",
     "listenDone": "Saya sudah mendengar",
-    "listenHint": "Mendengar dikira secara berasingan, bukan sebagai bacaan khatam."
+    "listenHint": "Mendengar dikira secara berasingan, bukan sebagai bacaan khatam.",
+    "offline": "Simpan bahagian ini pada peranti ini",
+    "offlineSaving": "Menyimpan muka surat {done} daripada {total}",
+    "offlineSaved": "Disimpan. Bahagian ini boleh dibaca tanpa sambungan.",
+    "offlineHint": "Untuk membaca di tempat yang liputannya lemah. Audio bacaan masih memerlukan sambungan.",
+    "offlineNow": "Anda di luar talian. Bacaan anda akan ditanda apabila sambungan kembali."
   },
   "dua": {
     "title": "Doa untuk {name}",
@@ -238,6 +245,19 @@
     "posterLine": "Imbas untuk membaca satu bahagian atau berdoa",
     "notOrganiser": "Hanya ahli keluarga yang mencipta halaman kenangan ini boleh mengurusnya.",
     "partsNone": "Belum ada bahagian yang diambil.",
-    "partsOpen": "{count, plural, one {# bahagian} other {# bahagian}} masih belum diambil."
+    "partsOpen": "{count, plural, one {# bahagian} other {# bahagian}} masih belum diambil.",
+    "calendar": "Tambah hari-hari ini ke kalendar anda",
+    "invite": "Jemput ahli keluarga untuk membantu",
+    "inviteHint": "{count, plural, one {Anda menguruskan halaman ini seorang diri.} other {# orang menguruskan halaman ini.}} Hantar pautan ini kepada seorang ahli keluarga. Selepas log masuk dengan Quran ID, dia boleh turut menguruskan halaman ini. Pautan sah selama 7 hari.",
+    "sadaqah": "Pautan sedekah jariah (pilihan)",
+    "sadaqahHint": "Tampal alamat kempen LaunchGood yang dibuat atas nama arwah. Ia dipaparkan di halaman sebagai pautan.",
+    "sadaqahSave": "Simpan",
+    "sadaqahInvalid": "Itu nampaknya bukan alamat kempen LaunchGood."
+  },
+  "join": {
+    "title": "Bantu menguruskan halaman kenangan {name}",
+    "body": "Anda boleh berkongsi halaman, meluluskan catatan pembaca dan melepaskan bahagian yang tidak sempat dihabiskan seseorang.",
+    "accept": "Ya, saya sedia membantu",
+    "expired": "Jemputan ini tidak lagi sah. Sila minta jemputan baharu daripada keluarga."
   }
 }
