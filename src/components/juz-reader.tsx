@@ -55,6 +55,8 @@ export default function JuzReader(props: Props) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [offline, setOffline] = useState<{ done: number; state: "idle" | "saved" | "saving" }>({ done: 0, state: "idle" });
+  const [waiting, setWaiting] = useState(false);
   const [tafsir, setTafsir] = useState<Record<string, TafsirNote | "loading" | "none">>({});
 
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -63,6 +65,16 @@ export default function JuzReader(props: Props) {
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   const total = pageTo - pageFrom + 1;
+
+  // Offered only where a service worker is in charge of this page.
+  const [canKeepOffline, setCanKeepOffline] = useState(false);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) {
+      return;
+    }
+
+    navigator.serviceWorker.ready.then(() => setCanKeepOffline(true)).catch(() => undefined);
+  }, []);
   const data = pages[page];
   const inRange = useCallback((key: string) => isVerseInRange(key, verseFrom, verseTo), [verseFrom, verseTo]);
   const verses = useMemo(() => (data?.verses ?? []).filter((verse) => inRange(verse.key)), [data, inRange]);
@@ -285,6 +297,37 @@ export default function JuzReader(props: Props) {
     }
   };
 
+  // ---- Reading without a connection ----
+
+  const pendingKey = `jariyah.finish.${slug}.${partNo}`;
+
+  /** Fetches every page and page font of this part, so the service worker holds them. */
+  const keepOffline = async () => {
+    setOffline({ done: 0, state: "saving" });
+    for (let n = pageFrom; n <= pageTo; n += 1) {
+      await Promise.all([fetchPage(n), loadPageFont(n)]);
+      setOffline({ done: n - pageFrom + 1, state: "saving" });
+    }
+
+    try {
+      // The screens themselves, and the scripts and styles they are running on.
+      const loaded = performance
+        .getEntriesByType("resource")
+        .map((entry) => entry.name)
+        .filter((name) => name.startsWith(`${location.origin}/_next/static/`));
+      const assets = await caches.open("jariyah-static-v1");
+      await Promise.all(loaded.map((name) => assets.add(name).catch(() => undefined)));
+      await Promise.all([
+        fetch(location.pathname, { headers: { Accept: "text/html" } }),
+        fetch(`/m/${slug}/dua`, { headers: { Accept: "text/html" } }),
+      ]);
+    } catch {
+      /* The pages are held; the screen itself may need one more visit online. */
+    }
+
+    setOffline({ done: total, state: "saved" });
+  };
+
   // ---- Finishing ----
 
   const finish = async () => {
@@ -305,13 +348,39 @@ export default function JuzReader(props: Props) {
     });
 
     if (result.ok) {
+      localStorage.removeItem(pendingKey);
       router.push(`/m/${slug}/dua?finished=${partNo}${result.credited ? "&credited=1" : ""}`);
+    } else if (result.error === "network") {
+      // No signal: remember the finish and send it when the connection returns.
+      localStorage.setItem(pendingKey, "1");
+      setWaiting(true);
+      setFinishing(false);
+      setConfirming(false);
     } else {
       setFinishing(false);
       setConfirming(false);
       router.push(`/m/${slug}`);
     }
   };
+
+  // A finish made offline is sent as soon as the connection is back.
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  useEffect(() => {
+    if (mode !== "read") {
+      return;
+    }
+
+    const retry = () => {
+      if (navigator.onLine && localStorage.getItem(pendingKey)) {
+        finishRef.current();
+      }
+    };
+
+    retry();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [mode, pendingKey]);
 
   const surahLabel = (chapter: number) =>
     props.chapters[chapter]?.simple || t("units.surah", { n: format.number(chapter) });
@@ -472,6 +541,29 @@ export default function JuzReader(props: Props) {
         )}
 
         {mode === "listen" && <p className="hint mt-4 text-center">{t("reader.listenHint")}</p>}
+
+        {waiting && (
+          <p className="card mt-4 px-4 py-3 text-center text-[0.9rem] text-ink/80" role="status">
+            {t("reader.offlineNow")}
+          </p>
+        )}
+
+        {mode === "read" && canKeepOffline && (
+          <div className="mt-6 text-center">
+            {offline.state === "idle" ? (
+              <button className="btn-quiet text-[0.9rem]" onClick={keepOffline} type="button">
+                {t("reader.offline")}
+              </button>
+            ) : (
+              <p aria-live="polite" className="text-[0.9rem] text-ink/75 tabular-nums">
+                {offline.state === "saved"
+                  ? t("reader.offlineSaved")
+                  : t("reader.offlineSaving", { done: format.number(offline.done), total: format.number(total) })}
+              </p>
+            )}
+            <p className="hint">{t("reader.offlineHint")}</p>
+          </div>
+        )}
       </main>
 
       <audio onEnded={onEnded} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} preload="none" ref={audio} />

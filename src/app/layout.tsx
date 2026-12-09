@@ -3,6 +3,7 @@ import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, IBM_Plex_Serif, Noto_Naskh_Arabic 
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import OfflineSupport from "@/components/offline-support";
 import SiteFooter from "@/components/site-footer";
 import { dirOf, localeOf } from "@/lib/constants";
 import "./globals.css";
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="flex min-h-dvh flex-col">
             <div className="flex-1">{children}</div>
             <SiteFooter />
+            <OfflineSupport />
           </div>
         </NextIntlClientProvider>
       </body>
