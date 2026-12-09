@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/art/")) {
     event.respondWith(cacheFirst(request, STATIC));
     return;
   }
