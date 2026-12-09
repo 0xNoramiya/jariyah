@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PartStatus } from "@/lib/memorial-types";
+import { lineOfPart, MUSHAF_H, MUSHAF_MARK, MUSHAF_PITCH, MUSHAF_W } from "@/lib/mushaf-art";
 
 export interface MushafPart {
   mine?: boolean;
@@ -22,47 +24,34 @@ interface Props {
   onPick?: (partNo: number) => void;
   partLabel?: (part: MushafPart) => string;
   parts: MushafPart[];
-  /** Parts of tonight, in a Ramadan khatam: their band is outlined in gold and carries a small crescent. */
+  /** Parts of tonight, in a Ramadan khatam: their line is softly lit and opens with a small crescent. */
   tonight?: number[];
-  /** 30 parts fill one band each; 60 parts split every band in two. */
+  /** 30 parts take a line each; 60 parts share a line in pairs. */
   unit: "hizb" | "juz";
 }
 
-// Geometry of the open mushaf, in viewBox units.
-const W = 360;
-const H = 318;
-const SPINE = W / 2;
-const PAGE_W = 160;
-const TOP = 16;
-const PAGE_H = 286;
-const FRAME = 9;
-const BANDS = 15;
-const PITCH = 17.2;
-const BAND_H = 12;
-const BAND_TOP = TOP + FRAME + 6.5;
+// The pages are painted paper in both themes, so what is written on them keeps its own colours.
+const INK = "#3A3226";
+const SAGE = "#4A6B57";
+const GOLD = "#B08D57";
+const GOLD_EDGE = "#7C5C22";
+const LAMPLIGHT = "#F2CE73";
+const ON_GOLD = "#2E220B";
+const ON_SAGE = "#FBF6E6";
+const CRESCENT = "M1.2 -3.4A3.6 3.6 0 1 0 1.2 3.4A3.5 3.5 0 0 1 1.2 -3.4Z";
+// Room kept at the start of tonight's line for its crescent.
+const LEAD = 34;
 
-// Text that sits on gold leaf, in both light and dark themes.
-const ON_GOLD = "#33270f";
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const pageX = (side: "left" | "right") => (side === "right" ? SPINE + 4 : SPINE - 4 - PAGE_W);
-
-/** A page that bows gently toward the spine, like an open book lying flat. */
-const pagePath = (side: "left" | "right") => {
-  const outer = side === "right" ? SPINE + 4 + PAGE_W : SPINE - 4 - PAGE_W;
-  const inner = side === "right" ? SPINE + 4 : SPINE - 4;
-  const bottom = TOP + PAGE_H;
-  const mid = (outer + inner) / 2;
-  return `M${inner} ${TOP + 5} Q${mid} ${TOP - 4} ${outer} ${TOP + 2} V${bottom - 2} Q${mid} ${bottom - 8} ${inner} ${bottom + 1} Z`;
-};
-
 /**
- * The living mushaf: an open mushaf of two facing pages, fifteen juz to a page.
- * An open part is a faint outline, a part being read carries a thin ink line,
- * and a finished part fills with gold leaf.
+ * The living mushaf: a painted mushaf lying open, fifteen lines to a page. Each
+ * part of the khatam is one line. A line not yet read is faint, a line being
+ * read is in ink, and a finished line is gilded. The painting carries no
+ * script; the lines are plain strokes.
  */
 export default function LivingMushaf({ complete, introduce, label, numeral, onPick, partLabel, parts, tonight, unit }: Props) {
-  const svg = useRef<SVGSVGElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   const [intro, setIntro] = useState<"idle" | "play" | "wait">("idle");
   const previous = useRef<Map<number, PartStatus> | null>(null);
   const fresh = new Set<number>();
@@ -82,7 +71,7 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
   // The introduction plays only when the drawing starts below the fold, so that
   // nothing already on screen is hidden and shown again.
   useBrowserLayoutEffect(() => {
-    const element = svg.current;
+    const element = root.current;
     if (!introduce || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
@@ -105,7 +94,7 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
     return () => observer.disconnect();
   }, [introduce]);
 
-  const perBand = unit === "hizb" ? 2 : 1;
+  const total = unit === "hizb" ? 60 : 30;
   const order = new Map(
     parts
       .filter((part) => part.status !== "open")
@@ -114,127 +103,78 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
   const byNo = new Map(parts.map((part) => [part.no, part]));
   const format = numeral ?? ((n: number) => String(n));
   const tonightParts = new Set(tonight ?? []);
-
-  const bands = Array.from({ length: BANDS * 2 }, (_, index) => {
-    // The right page is read first: juz 1 to 15 run down it, 16 to 30 down the left.
-    const side = index < BANDS ? "right" : "left";
-    const row = index % BANDS;
-    const x = pageX(side) + FRAME + 5;
-    const y = BAND_TOP + row * PITCH;
-    const width = PAGE_W - (FRAME + 5) * 2;
-    return { juz: index + 1, side, width, x, y } as const;
+  const ring = MUSHAF_MARK / 2 - 1;
+  const lines = Array.from({ length: total }, (_, index) => {
+    const no = index + 1;
+    return lineOfPart(no, unit, tonightParts.has(no) ? LEAD : 0);
   });
 
   return (
-    <svg
-      aria-label={label}
-      className="living-mushaf block h-auto w-full select-none"
-      ref={svg}
-      role="group"
-      viewBox={`0 0 ${W} ${H}`}
-    >
-      <style>{`
-        .living-mushaf .leaf-in { transform-box: fill-box; transform-origin: 100% 50%; animation: jariyah-leaf 1100ms cubic-bezier(0.22, 0.8, 0.2, 1) both; }
-        .living-mushaf .line-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: jariyah-line 800ms cubic-bezier(0.22, 0.8, 0.2, 1) forwards; }
-        .living-mushaf .await { opacity: 0; }
-        .living-mushaf .sheen { animation: jariyah-sheen 2400ms cubic-bezier(0.4, 0, 0.2, 1) 500ms both; }
-        .living-mushaf [role="button"] { cursor: pointer; outline: none; }
-        .living-mushaf [role="button"]:focus-visible .hit { stroke: rgb(var(--sage)); stroke-width: 1.5; }
-        @media (hover: hover) and (pointer: fine) { .living-mushaf [role="button"]:hover .band { stroke: rgb(var(--sage)); } }
-        @keyframes jariyah-leaf { from { transform: scaleX(0); opacity: 0.4; filter: brightness(1.5); } 55% { transform: scaleX(1); opacity: 1; filter: brightness(1.4); } to { transform: scaleX(1); opacity: 1; filter: brightness(1); } }
-        @keyframes jariyah-line { to { stroke-dashoffset: 0; } }
-        @keyframes jariyah-sheen { from { transform: translateX(-70%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
-        @media (prefers-reduced-motion: reduce) {
-          .living-mushaf .sheen { display: none; }
-          @keyframes jariyah-leaf { from { opacity: 0; } to { opacity: 1; } }
-        }
-      `}</style>
+    <div className="living-mushaf relative aspect-[9/8] w-full select-none dark:brightness-[0.94] print:brightness-100" ref={root}>
+      <Image
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full [filter:drop-shadow(0_10px_16px_rgb(52_38_14/0.2))] print:[filter:none]"
+        height={1152}
+        priority={!introduce}
+        src="/art/mushaf.webp"
+        unoptimized
+        width={1296}
+      />
 
-      <defs>
-        <linearGradient id="jariyah-gutter" x1="0" x2="1">
-          <stop offset="0" stopColor="rgb(var(--ink))" stopOpacity="0" />
-          <stop offset="0.5" stopColor="rgb(var(--ink))" stopOpacity="0.13" />
-          <stop offset="1" stopColor="rgb(var(--ink))" stopOpacity="0" />
-        </linearGradient>
-        {/* Real gold leaf. The pattern is laid across the whole drawing, so every band shows a different piece of it. */}
-        <pattern height="132" id="jariyah-gold" patternUnits="userSpaceOnUse" width="132">
-          <rect fill="rgb(var(--gold))" height="132" width="132" />
-          <image height="132" href="/art/gold-leaf.webp" preserveAspectRatio="none" width="132" />
-        </pattern>
-        <linearGradient id="jariyah-bevel" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-          <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.75" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.16" />
-        </linearGradient>
-        <linearGradient id="jariyah-light" x1="0" x2="1">
-          <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0.6" />
-          <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
+      <svg
+        aria-label={label}
+        className="absolute inset-0 h-full w-full"
+        role="group"
+        viewBox={`0 0 ${MUSHAF_W} ${MUSHAF_H}`}
+      >
+        <style>{`
+          .living-mushaf .word-in { animation: jariyah-word 460ms ease-out both; }
+          .living-mushaf .seal-in { transform-box: fill-box; transform-origin: center; animation: jariyah-seal 560ms cubic-bezier(0.22, 0.8, 0.2, 1) both; }
+          .living-mushaf .await { opacity: 0; }
+          .living-mushaf .sheen { animation: jariyah-sheen 2400ms cubic-bezier(0.4, 0, 0.2, 1) 500ms both; }
+          .living-mushaf [role="button"] { cursor: pointer; outline: none; }
+          .living-mushaf [role="button"]:focus-visible .hit { stroke: ${SAGE}; stroke-width: 2.5; }
+          .living-mushaf .faint { transition: opacity 150ms ease; }
+          @media (hover: hover) and (pointer: fine) { .living-mushaf [role="button"]:hover .faint { opacity: 0.34; } }
+          @keyframes jariyah-word { from { opacity: 0; } to { opacity: 1; } }
+          @keyframes jariyah-seal { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+          @keyframes jariyah-sheen { from { transform: translateX(-70%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
+          @media (prefers-reduced-motion: reduce) {
+            .living-mushaf .sheen { display: none; }
+            @keyframes jariyah-seal { from { opacity: 0; } to { opacity: 1; } }
+          }
+        `}</style>
 
-      {/* The block of pages beneath, then the two open pages. */}
-      {(["left", "right"] as const).map((side) => (
-        <g key={side}>
-          <path
-            d={pagePath(side)}
-            fill="rgb(var(--leaf))"
-            stroke="rgb(var(--rule))"
-            transform={`translate(${side === "right" ? 5 : -5} 5)`}
-          />
-          <path
-            d={pagePath(side)}
-            fill="rgb(var(--leaf))"
-            stroke="rgb(var(--rule))"
-            transform={`translate(${side === "right" ? 2.5 : -2.5} 2.5)`}
-          />
-          <path d={pagePath(side)} fill="rgb(var(--leaf))" stroke="rgb(var(--ink) / 0.28)" strokeWidth="0.9" />
-          <rect
-            fill="none"
-            height={PAGE_H - FRAME * 2 - 4}
-            rx="2"
-            stroke="rgb(var(--gold) / 0.55)"
-            strokeWidth="0.7"
-            width={PAGE_W - FRAME * 2}
-            x={pageX(side) + FRAME}
-            y={TOP + FRAME + 1}
-          />
-          <rect
-            fill="none"
-            height={PAGE_H - FRAME * 2 - 8}
-            rx="1.2"
-            stroke="rgb(var(--ink) / 0.16)"
-            strokeWidth="0.5"
-            width={PAGE_W - FRAME * 2 - 4}
-            x={pageX(side) + FRAME + 2}
-            y={TOP + FRAME + 3}
-          />
-        </g>
-      ))}
-      <rect fill="url(#jariyah-gutter)" height={PAGE_H - 4} width="26" x={SPINE - 13} y={TOP + 3} />
+        <defs>
+          {/* Real gold leaf. The pattern is laid across the whole drawing, so every line shows a different piece of it. */}
+          <pattern height="396" id="jariyah-gold" patternUnits="userSpaceOnUse" width="396">
+            <rect fill={GOLD} height="396" width="396" />
+            <image height="396" href="/art/gold-leaf.webp" preserveAspectRatio="none" width="396" />
+          </pattern>
+          <linearGradient id="jariyah-light" x1="0" x2="1">
+            <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0.7" />
+            <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
 
-      {bands.map((band) =>
-        Array.from({ length: perBand }, (_, half) => {
-          const partNo = unit === "hizb" ? (band.juz - 1) * 2 + half + 1 : band.juz;
-          const part = byNo.get(partNo) ?? { no: partNo, status: "open" as PartStatus };
-          const gap = perBand === 2 ? 3 : 0;
-          const width = (band.width - gap) / perBand;
-          // Within a band the first half sits on the right, as the text is read.
-          const x = perBand === 2 && half === 0 ? band.x + width + gap : band.x;
-          const midY = band.y + BAND_H / 2;
+        {lines.map((line) => {
+          const part = byNo.get(line.no) ?? { no: line.no, status: "open" as PartStatus };
+          const done = part.status === "done";
+          const written = part.status !== "open";
           const interactive = Boolean(onPick) && (part.status === "open" || part.mine);
-          const isTonight = tonightParts.has(partNo);
-          const isFresh = fresh.has(partNo);
-          const delay = intro === "play" ? { animationDelay: `${(order.get(partNo) ?? 0) * 70}ms` } : undefined;
-          const leafClass = intro === "wait" ? "await" : isFresh || intro === "play" ? "leaf-in" : undefined;
-          const lineClass = intro === "wait" ? "await" : isFresh || intro === "play" ? "line-in" : undefined;
-          const pick = () => onPick?.(partNo);
+          const isTonight = tonightParts.has(line.no);
+          const animate = fresh.has(line.no) || intro === "play";
+          const base = intro === "play" ? (order.get(line.no) ?? 0) * 90 : 0;
+          const top = line.cy - line.ink / 2;
+          const colour = done ? "url(#jariyah-gold)" : part.mine ? SAGE : INK;
+          const pick = () => onPick?.(line.no);
 
           return (
             <g
               aria-label={partLabel?.(part)}
-              key={partNo}
+              key={line.no}
               onClick={interactive ? pick : undefined}
               onKeyDown={
                 interactive
@@ -249,110 +189,155 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
               role={interactive ? "button" : "img"}
               tabIndex={interactive ? 0 : undefined}
             >
-              <rect
-                className="band"
-                fill="none"
-                height={BAND_H}
-                rx="1.6"
-                stroke={part.mine ? "rgb(var(--sage))" : isTonight ? "rgb(var(--gold))" : "rgb(var(--ink) / 0.2)"}
-                strokeWidth={part.mine || isTonight ? 1 : 0.6}
-                width={width}
-                x={x}
-                y={band.y}
-              />
-
-              {part.status === "claimed" && (
+              {/* Tonight's line is softly lit and opens with a crescent. */}
+              {isTonight && (
                 <>
-                  <line
-                    className={lineClass}
-                    pathLength="1"
-                    style={delay}
-                    stroke="rgb(var(--sage))"
-                    strokeLinecap="round"
-                    strokeWidth={part.mine ? 1.8 : 1.1}
-                    x1={x + width - 15}
-                    x2={x + (isTonight ? 16 : 6)}
-                    y1={midY}
-                    y2={midY}
+                  <rect
+                    fill={LAMPLIGHT}
+                    height={MUSHAF_PITCH - 8}
+                    opacity="0.42"
+                    rx="10"
+                    width={line.width + 12}
+                    x={line.x - 6}
+                    y={line.cy - MUSHAF_PITCH / 2 + 4}
                   />
+                  <path d={CRESCENT} fill={GOLD_EDGE} transform={`translate(${line.x + line.width - 13} ${line.cy}) scale(3.4) rotate(-24)`} />
                 </>
               )}
 
-              {part.status === "done" && (
-                <g className={leafClass} style={delay}>
-                  <rect fill="url(#jariyah-gold)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
-                  <rect fill="url(#jariyah-bevel)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
+              {/* The words as they wait to be read. */}
+              <g className="faint" opacity="0.19">
+                {line.words.map((word, index) => (
+                  <rect fill={INK} height={line.ink} key={index} rx={line.ink / 2} width={word.width} x={word.x} y={top} />
+                ))}
+                {line.marks.map((cx) => (
+                  <circle cx={cx} cy={line.cy} fill="none" key={cx} r={ring} stroke={INK} strokeWidth="1.8" />
+                ))}
+              </g>
+
+              {/* The same words in ink while they are read, and in gold once they are. */}
+              {written && (
+                <g className={intro === "wait" ? "await" : undefined} opacity={done || part.mine ? 1 : 0.72}>
+                  {line.words.map((word, index) => (
+                    <rect
+                      className={animate ? "word-in" : undefined}
+                      fill={colour}
+                      height={line.ink}
+                      key={index}
+                      rx={line.ink / 2}
+                      stroke={done ? GOLD_EDGE : undefined}
+                      strokeOpacity={done ? 0.5 : undefined}
+                      strokeWidth={done ? 0.9 : undefined}
+                      style={animate ? { animationDelay: `${base + index * 45}ms` } : undefined}
+                      width={word.width}
+                      x={word.x}
+                      y={top}
+                    />
+                  ))}
+                  {line.marks.map((cx, index) => (
+                    <circle
+                      className={animate ? "word-in" : undefined}
+                      cx={cx}
+                      cy={line.cy}
+                      fill="none"
+                      key={cx}
+                      r={ring}
+                      stroke={done ? GOLD_EDGE : colour}
+                      strokeWidth="1.8"
+                      style={animate ? { animationDelay: `${base + (index + 1) * 160}ms` } : undefined}
+                    />
+                  ))}
                 </g>
               )}
 
-              {/* Tonight's part: a crescent at the far end of its band, as a mushaf marks its divisions. */}
-              {isTonight && (
-                <path
-                  d="M1.2 -3.4A3.6 3.6 0 1 0 1.2 3.4A3.5 3.5 0 0 1 1.2 -3.4Z"
-                  fill={part.status === "done" ? ON_GOLD : "rgb(var(--gold))"}
-                  transform={`translate(${x + 8.5} ${midY}) rotate(-24)`}
-                />
+              {/* The marker that closes the line holds the part's number. */}
+              <circle
+                cx={line.seal.cx}
+                cy={line.cy}
+                fill="none"
+                r={line.seal.r - 1}
+                stroke={written && !done ? (part.mine ? SAGE : INK) : GOLD_EDGE}
+                strokeOpacity={written ? 0.85 : 0.6}
+                strokeWidth="1.6"
+              />
+              {(done || part.mine) && (
+                <g className={intro === "wait" ? "await" : undefined}>
+                  <circle
+                    className={animate ? "seal-in" : undefined}
+                    cx={line.seal.cx}
+                    cy={line.cy}
+                    fill={done ? "url(#jariyah-gold)" : SAGE}
+                    r={line.seal.r - 1}
+                    stroke={done ? GOLD_EDGE : SAGE}
+                    strokeOpacity="0.7"
+                    strokeWidth="1.2"
+                    style={animate ? { animationDelay: `${base + line.words.length * 45}ms` } : undefined}
+                  />
+                </g>
               )}
-
               <text
                 dominantBaseline="central"
-                fill={part.status === "done" && intro !== "wait" ? ON_GOLD : "rgb(var(--ink) / 0.5)"}
-                fontSize="6.6"
+                fill={done && intro !== "wait" ? ON_GOLD : part.mine && !done ? ON_SAGE : INK}
+                fillOpacity={done || part.mine ? 1 : written ? 0.9 : 0.62}
+                fontSize={line.seal.r * 1.12}
                 fontWeight="500"
                 style={{
                   fontVariantNumeric: "tabular-nums",
-                  // The numeral darkens as its own band is gilded, not ahead of it.
+                  // The numeral darkens as its own line is gilded, not ahead of it.
                   transition: intro === "play" ? "fill 240ms ease" : undefined,
-                  transitionDelay: delay?.animationDelay,
+                  transitionDelay: intro === "play" ? `${base + line.words.length * 45}ms` : undefined,
                 }}
                 textAnchor="middle"
-                x={x + width - 7.5}
-                y={midY + 0.3}
+                x={line.seal.cx}
+                y={line.cy + 0.6}
               >
-                {format(partNo)}
+                {format(line.no)}
               </text>
 
               {interactive && (
                 <rect
                   className="hit"
                   fill="transparent"
-                  height={PITCH}
-                  rx="2"
-                  width={width}
-                  x={x}
-                  y={band.y - (PITCH - BAND_H) / 2}
+                  height={MUSHAF_PITCH}
+                  rx="10"
+                  width={line.width + 12}
+                  x={line.x - 6}
+                  y={line.cy - MUSHAF_PITCH / 2}
                 />
               )}
             </g>
           );
-        }),
-      )}
+        })}
 
-      {complete && (
-        <g aria-hidden pointerEvents="none">
-          <clipPath id="jariyah-done">
-            {bands.map((band) =>
-              Array.from({ length: perBand }, (_, half) => {
-                const partNo = unit === "hizb" ? (band.juz - 1) * 2 + half + 1 : band.juz;
-                if (byNo.get(partNo)?.status !== "done") {
-                  return null;
-                }
-
-                const gap = perBand === 2 ? 3 : 0;
-                const width = (band.width - gap) / perBand;
-                const x = perBand === 2 && half === 0 ? band.x + width + gap : band.x;
-                return <rect height={BAND_H} key={partNo} rx="1.6" width={width} x={x} y={band.y} />;
-              }),
-            )}
-          </clipPath>
-          <g clipPath="url(#jariyah-done)">
-            {/* The slant sits on its own group: the animation owns the rectangle's transform. */}
-            <g transform={`skewX(-20) translate(${H * 0.18} 0)`}>
-              <rect className="sheen" fill="url(#jariyah-light)" height={H} width={W} x={0} y={0} />
+        {complete && (
+          <g aria-hidden pointerEvents="none">
+            <clipPath id="jariyah-done">
+              {/* A clip path takes shapes only, so the lines are laid in it without groups. */}
+              {lines
+                .filter((line) => byNo.get(line.no)?.status === "done")
+                .flatMap((line) => [
+                  ...line.words.map((word, index) => (
+                    <rect
+                      height={line.ink}
+                      key={`${line.no}-${index}`}
+                      rx={line.ink / 2}
+                      width={word.width}
+                      x={word.x}
+                      y={line.cy - line.ink / 2}
+                    />
+                  )),
+                  <circle cx={line.seal.cx} cy={line.cy} key={`${line.no}-seal`} r={line.seal.r - 1} />,
+                ])}
+            </clipPath>
+            <g clipPath="url(#jariyah-done)">
+              {/* The slant sits on its own group: the animation owns the rectangle's transform. */}
+              <g transform={`skewX(-20) translate(${MUSHAF_H * 0.18} 0)`}>
+                <rect className="sheen" fill="url(#jariyah-light)" height={MUSHAF_H} width={MUSHAF_W} x={0} y={0} />
+              </g>
             </g>
           </g>
-        </g>
-      )}
-    </svg>
+        )}
+      </svg>
+    </div>
   );
 }

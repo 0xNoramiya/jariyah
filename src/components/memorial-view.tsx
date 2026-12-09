@@ -341,18 +341,17 @@ export default function MemorialView({ chapters, initial, now: serverNow, transl
         )}
 
         <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.78rem] text-ink/65">
+          {/* The key shows a line of the page as it is drawn: faint, in ink, in gold. */}
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-2.5 w-5 rounded-[3px] border border-ink/25" />
+            <span aria-hidden className="h-1 w-5 rounded-full bg-ink/20" />
             {t("memorial.legendOpen")}
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="relative h-2.5 w-5 rounded-[3px] border border-ink/25">
-              <span className="absolute inset-x-1 top-1/2 h-px bg-sage" />
-            </span>
+            <span aria-hidden className="h-1 w-5 rounded-full bg-ink/70" />
             {t("memorial.legendClaimed")}
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="gold-leaf h-2.5 w-5 rounded-[3px]" />
+            <span aria-hidden className="gold-leaf h-1 w-5 rounded-full" />
             {t("memorial.legendDone")}
           </li>
           {tonight && tonightNos.length > 0 && (

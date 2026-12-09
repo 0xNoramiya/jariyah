@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 import type { PartStatus } from "@/lib/memorial-types";
+import { lineOfPart, MUSHAF_H, MUSHAF_MARK, MUSHAF_W } from "@/lib/mushaf-art";
 import { moonOf } from "@/lib/ramadan";
 
 // Share cards carry a name, dates and the mushaf's progress. They never carry
@@ -14,44 +15,26 @@ export const OG_SIZE = { height: 630, width: 1200 };
 export const STATUS_SIZE = { height: 1920, width: 1080 };
 
 interface Palette {
-  gold: string;
-  goldDeep: string;
-  goldLight: string;
   ink: string;
-  leaf: string;
   /** Small text above the title. */
   muted: string;
   paper: string;
-  rule: string;
-  sage: string;
   /** The first line under the title. */
   soft: string;
 }
 
 const DAY: Palette = {
-  gold: "#B08D57",
-  goldDeep: "#9C7A45",
-  goldLight: "#C6A56C",
   ink: "#1F2A2E",
-  leaf: "#FCFAF4",
   muted: "#6E7673",
   paper: "#F7F3EA",
-  rule: "#DDD5C3",
-  sage: "#5F7A68",
   soft: "#565F5E",
 };
 
 // The night edition, for a Ramadan khatam.
 const NIGHT: Palette = {
-  gold: "#C9A566",
-  goldDeep: "#A8834A",
-  goldLight: "#E2C68A",
   ink: "#F1E9D6",
-  leaf: "#141F3D",
   muted: "#D6B478",
   paper: "#0B142C",
-  rule: "#33416A",
-  sage: "#AAC6B4",
   soft: "#B9BBC2",
 };
 
@@ -73,52 +56,71 @@ const fonts = async () => {
   ];
 };
 
-const Leaf = ({ colors, parts, scale = 1 }: { colors: Palette; parts: PartStatus[]; scale?: number }) => (
-  <div
-    style={{
-      backgroundColor: colors.leaf,
-      border: `1px solid ${colors.rule}`,
-      borderRadius: 6 * scale,
-      display: "flex",
-      flexDirection: "column",
-      gap: 7 * scale,
-      height: 430 * scale,
-      padding: `${22 * scale}px ${18 * scale}px`,
-      width: 220 * scale,
-    }}
-  >
-    {parts.map((status, index) => (
-      <div
-        key={index}
-        style={{
-          alignItems: "center",
-          backgroundColor: status === "done" ? colors.gold : "transparent",
-          // The card renderer cannot take an undefined background, so the key is left out instead.
-          ...(status === "done"
-            ? {
-                backgroundImage: `linear-gradient(${100 + (index % 5) * 9}deg, ${colors.goldLight}, ${colors.gold} 45%, ${colors.goldDeep})`,
-              }
-            : {}),
-          border: `1px solid ${status === "done" ? colors.gold : colors.rule}`,
-          borderRadius: 3 * scale,
-          display: "flex",
-          flex: 1,
-          padding: `0 ${12 * scale}px`,
-        }}
-      >
-        {status === "claimed" && <div style={{ backgroundColor: colors.sage, display: "flex", height: 2 * scale, width: "100%" }} />}
-      </div>
-    ))}
-  </div>
-);
+// What is written on the painted pages keeps its own colours, by day and by night.
+const PAGE_INK = "#3A3226";
+const PAGE_GOLD = "#B08D57";
+const PAGE_GOLD_EDGE = "#7C5C22";
 
-/** The open mushaf: the right page holds parts 1 to 15, as an Arabic book opens. */
-const Mushaf = ({ colors, parts, scale = 1 }: { colors: Palette; parts: PartStatus[]; scale?: number }) => (
-  <div style={{ display: "flex", gap: 14 * scale }}>
-    <Leaf colors={colors} parts={parts.slice(15, 30)} scale={scale} />
-    <Leaf colors={colors} parts={parts.slice(0, 15)} scale={scale} />
-  </div>
-);
+/**
+ * The open mushaf as the page draws it: the painting, with a line for each juz.
+ * Each picture has a copy of the painting at the very size it is drawn, in few
+ * colours, which keeps a link preview small enough for chat apps to show.
+ * A line not yet read is faint, one being read is in ink, a finished one is gold.
+ * The right page holds parts 1 to 15, as an Arabic book opens.
+ */
+const Mushaf = ({ art, height, parts }: { art: string; height: number; parts: PartStatus[] }) => {
+  const width = Math.round((height * MUSHAF_W) / MUSHAF_H);
+  const ring = MUSHAF_MARK / 2 - 1;
+
+  return (
+    <div style={{ display: "flex", height, position: "relative", width }}>
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- drawn by the card renderer, not a browser */}
+      <img height={height} src={art} style={{ left: 0, position: "absolute", top: 0 }} width={width} />
+      <svg
+        height={height}
+        style={{ left: 0, position: "absolute", top: 0 }}
+        viewBox={`0 0 ${MUSHAF_W} ${MUSHAF_H}`}
+        width={width}
+      >
+        {parts.slice(0, 30).map((status, index) => {
+          const line = lineOfPart(index + 1, "juz");
+          const done = status === "done";
+          const colour = done ? PAGE_GOLD : PAGE_INK;
+
+          return (
+            <g key={line.no}>
+              <g opacity={done ? 1 : status === "claimed" ? 0.72 : 0.19}>
+                {line.words.map((word, at) => (
+                  <rect
+                    fill={colour}
+                    height={line.ink}
+                    key={at}
+                    rx={line.ink / 2}
+                    width={word.width}
+                    x={word.x}
+                    y={line.cy - line.ink / 2}
+                  />
+                ))}
+                {line.marks.map((cx) => (
+                  <circle cx={cx} cy={line.cy} fill="none" key={cx} r={ring} stroke={done ? PAGE_GOLD_EDGE : PAGE_INK} strokeWidth="1.8" />
+                ))}
+              </g>
+              <circle
+                cx={line.seal.cx}
+                cy={line.cy}
+                fill={done ? PAGE_GOLD : "none"}
+                opacity={status === "open" ? 0.6 : 0.9}
+                r={line.seal.r - 1}
+                stroke={status === "claimed" ? PAGE_INK : PAGE_GOLD_EDGE}
+                strokeWidth="1.6"
+              />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+};
 
 /** The moon on a night of the month, drawn as the page draws it. */
 const MoonMark = ({ night, size }: { night: number; size: number }) => {
@@ -183,7 +185,7 @@ export interface CardInput {
 
 export const renderCard = async ({ eyebrow, lines, night, parts, title }: CardInput): Promise<ImageResponse> => {
   const colors = night === undefined ? DAY : NIGHT;
-  const [faces, medallion] = await Promise.all([fonts(), asset("shamsa-og.png")]);
+  const [faces, medallion, book] = await Promise.all([fonts(), asset("shamsa-og.png"), asset("mushaf-og.png")]);
 
   return new ImageResponse(
     (
@@ -241,7 +243,7 @@ export const renderCard = async ({ eyebrow, lines, night, parts, title }: CardIn
           ))}
         </div>
 
-        <Mushaf colors={colors} parts={parts} />
+        <Mushaf art={dataUrl(book)} height={410} parts={parts} />
       </div>
     ),
     { ...OG_SIZE, fonts: faces },
@@ -271,7 +273,7 @@ export const renderStatus = async (
   headers: Record<string, string> = {},
 ): Promise<ImageResponse> => {
   const colors = NIGHT;
-  const [faces, lantern] = await Promise.all([fonts(), asset("lantern-og.png")]);
+  const [faces, lantern, book] = await Promise.all([fonts(), asset("lantern-og.png"), asset("mushaf-status.png")]);
   const lanternSrc = dataUrl(lantern);
 
   return new ImageResponse(
@@ -318,7 +320,7 @@ export const renderStatus = async (
         <div style={{ color: colors.soft, display: "flex", fontSize: 36, marginTop: 22, textAlign: "center" }}>{lines[0]}</div>
 
         <div style={{ display: "flex", marginTop: 64 }}>
-          <Mushaf colors={colors} parts={parts} scale={1.5} />
+          <Mushaf art={dataUrl(book)} height={645} parts={parts} />
         </div>
 
         <div style={{ display: "flex", fontFamily: "Plex Serif", fontSize: 46, marginTop: 56, textAlign: "center" }}>{lines[1]}</div>
