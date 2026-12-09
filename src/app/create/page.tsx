@@ -3,7 +3,9 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import CreateForm from "@/components/create-form";
+import GuestSignIn from "@/components/guest-sign-in";
 import { LOCALES, localeOf, type Locale } from "@/lib/constants";
+import { getConfig } from "@/lib/env";
 import { defaultTranslationId, getHizbRanges, getTranslations as getQfTranslations } from "@/lib/qf/content";
 import type { TranslationChoice } from "@/lib/qf/types";
 import { seasonOf } from "@/lib/ramadan";
@@ -22,6 +24,8 @@ export default async function CreatePage({ searchParams }: { searchParams: { ram
   const auth = await readAuth();
 
   if (!auth) {
+    // The way back keeps the Ramadan choice made on the home page.
+    const here = searchParams.ramadan ? "/create?ramadan=1" : "/create";
     return (
       <main className="mx-auto w-full max-w-page px-5 pt-5">
         <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
@@ -29,9 +33,15 @@ export default async function CreatePage({ searchParams }: { searchParams: { ram
         </Link>
         <h1 className="mt-12 font-serif text-[1.9rem] leading-tight">{t("create.needSignIn")}</h1>
         <p className="mt-4 leading-relaxed text-ink/75">{t("create.needSignInBody")}</p>
-        <a className="btn-ink mt-8 w-full" href="/api/auth/start?returnTo=/create">
+        <a className="btn-ink mt-8 w-full" href={`/api/auth/start?returnTo=${encodeURIComponent(here)}`}>
           {t("app.signIn")}
         </a>
+        {getConfig().guestSignIn && (
+          <>
+            <GuestSignIn className="mt-3" label={t("app.guest")} returnTo={here} />
+            <p className="hint mt-4 text-center">{t("create.guestNote")}</p>
+          </>
+        )}
       </main>
     );
   }

@@ -6,7 +6,7 @@ import { readAuth } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** Only a signed-in Quran ID user creates a memorial. */
+/** Only someone signed in, with Quran ID or as a guest, creates a memorial. */
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return fail("forbidden");

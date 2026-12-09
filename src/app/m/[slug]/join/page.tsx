@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import GuestSignIn from "@/components/guest-sign-in";
 import JoinButton from "@/components/join-button";
+import { getConfig } from "@/lib/env";
 import { getMemorialBySlug, isValidOrganiserInvite, resolveViewer } from "@/lib/memorial";
 
 export const dynamic = "force-dynamic";
@@ -43,12 +45,15 @@ export default async function JoinPage({
       ) : (
         <>
           <p className="mt-4 leading-relaxed text-ink/75">{t("join.body")}</p>
-          {viewer.sub ? (
+          {viewer.account ? (
             <JoinButton failedLabel={t("join.expired")} label={t("join.accept")} slug={memorial.slug} token={token} />
           ) : (
-            <a className="btn-ink mt-8 w-full" href={`/api/auth/start?returnTo=${encodeURIComponent(here)}`}>
-              {t("app.signIn")}
-            </a>
+            <>
+              <a className="btn-ink mt-8 w-full" href={`/api/auth/start?returnTo=${encodeURIComponent(here)}`}>
+                {t("app.signIn")}
+              </a>
+              {getConfig().guestSignIn && <GuestSignIn className="mt-3" label={t("app.guest")} returnTo={here} />}
+            </>
           )}
         </>
       )}

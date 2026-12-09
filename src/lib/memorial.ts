@@ -51,11 +51,14 @@ export type ServiceError =
   | "unavailable";
 
 export interface Viewer {
+  /** The signed-in session, with Quran ID or as a guest. Organiser rights hang on this. */
+  account?: string | null;
   isOrganiser: boolean;
   /** The family member who created the page. */
   isOwner?: boolean;
   name: string | null;
   reader: Reader | null;
+  /** Quran ID subject. Null for a guest, whose reading is credited nowhere else. */
   sub: string | null;
 }
 
@@ -137,6 +140,7 @@ const getCurrentKhatam = async (memorialId: string): Promise<Khatam | null> => {
 export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
   const db = getDb();
   const auth = await readAuth();
+  const quranId = auth && !auth.guest ? auth.sub : null;
   let reader: Reader | null = null;
   let isOrganiser = false;
   let isOwner = false;
@@ -148,11 +152,13 @@ export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
         .from(organisers)
         .where(and(eq(organisers.memorialId, memorial.id), eq(organisers.qfSub, auth.sub)))
         .limit(1),
-      db
-        .select()
-        .from(readers)
-        .where(and(eq(readers.memorialId, memorial.id), eq(readers.qfSub, auth.sub)))
-        .limit(1),
+      quranId
+        ? db
+            .select()
+            .from(readers)
+            .where(and(eq(readers.memorialId, memorial.id), eq(readers.qfSub, quranId)))
+            .limit(1)
+        : Promise.resolve<Reader[]>([]),
     ]);
     isOrganiser = Boolean(organiser);
     isOwner = organiser?.role === "owner";
@@ -168,18 +174,19 @@ export const resolveViewer = async (memorial: Memorial): Promise<Viewer> => {
         .where(and(eq(readers.id, guestId), eq(readers.memorialId, memorial.id)))
         .limit(1);
       // A guest reader that already belongs to another Quran ID is not this viewer.
-      if (guest && (!guest.qfSub || guest.qfSub === auth?.sub)) {
+      if (guest && (!guest.qfSub || guest.qfSub === quranId)) {
         reader = guest;
       }
     }
   }
 
   return {
+    account: auth?.sub ?? null,
     isOrganiser,
     isOwner,
     name: auth?.name ?? null,
     reader,
-    sub: auth?.sub ?? null,
+    sub: quranId,
   };
 };
 
@@ -1000,7 +1007,7 @@ export const acceptOrganiserInvite = async (
   viewer: Viewer,
   token: unknown,
 ): Promise<ServiceResult> => {
-  if (!viewer.sub) {
+  if (!viewer.account) {
     return { error: "forbidden", ok: false };
   }
 
@@ -1010,7 +1017,7 @@ export const acceptOrganiserInvite = async (
 
   await getDb()
     .insert(organisers)
-    .values({ memorialId: memorial.id, qfSub: viewer.sub, role: "co" })
+    .values({ memorialId: memorial.id, qfSub: viewer.account, role: "co" })
     .onConflictDoNothing();
   return { ok: true };
 };

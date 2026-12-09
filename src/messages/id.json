@@ -4,6 +4,7 @@
     "credit": "Teks, terjemahan, dan audio Al-Qur'an dari Quran Foundation",
     "language": "Bahasa",
     "signIn": "Masuk dengan Quran ID",
+    "guest": "Lanjutkan sebagai tamu",
     "signOut": "Keluar",
     "signedInAs": "Masuk sebagai {name}",
     "back": "Kembali",
@@ -49,7 +50,8 @@
   "create": {
     "title": "Buat halaman kenangan",
     "needSignIn": "Masuk untuk membuat halaman kenangan",
-    "needSignInBody": "Halaman kenangan dibuat oleh anggota keluarga yang masuk dengan Quran ID, agar halaman itu dapat dijaga, ditutup, atau dihapus. Pembaca tidak pernah memerlukan akun.",
+    "needSignInBody": "Halaman kenangan dimiliki oleh anggota keluarga yang membuatnya, agar halaman itu dapat dijaga, ditutup, atau dihapus. Pembaca tidak pernah memerlukan akun.",
+    "guestNote": "Sebagai tamu, Anda menjaga halaman kenangan hanya dari peramban ini. Dengan Quran ID, Anda dapat kembali dari perangkat mana pun.",
     "stepOf": "Langkah {n} dari {total}",
     "whoTitle": "Untuk siapa halaman kenangan ini?",
     "nameLatin": "Nama",

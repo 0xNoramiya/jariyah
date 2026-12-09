@@ -3,6 +3,7 @@ export const ID_TOKEN_COOKIE = "jariyah.idt";
 export const OAUTH_COOKIE = "jariyah.oauth";
 export const LOCALE_COOKIE = "jariyah.locale";
 export const GUEST_COOKIE_PREFIX = "jariyah.r.";
+export const GUEST_ACCOUNT_COOKIE = "jariyah.gid";
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const OAUTH_TTL_SECONDS = 10 * 60;

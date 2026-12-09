@@ -4,6 +4,7 @@
     "credit": "Quran text, translation and audio by Quran Foundation",
     "language": "Language",
     "signIn": "Sign in with Quran ID",
+    "guest": "Continue as guest",
     "signOut": "Sign out",
     "signedInAs": "Signed in as {name}",
     "back": "Back",
@@ -49,7 +50,8 @@
   "create": {
     "title": "Create a memorial",
     "needSignIn": "Sign in to create a memorial",
-    "needSignInBody": "A memorial is created by a family member signed in with Quran ID, so that it can be looked after, closed or removed. Readers never need an account.",
+    "needSignInBody": "A memorial belongs to the family member who creates it, so that it can be looked after, closed or removed. Readers never need an account.",
+    "guestNote": "As a guest you look after the memorial from this browser only. With Quran ID you can return to it from any device.",
     "stepOf": "Step {n} of {total}",
     "whoTitle": "Who is this memorial for?",
     "nameLatin": "Name",

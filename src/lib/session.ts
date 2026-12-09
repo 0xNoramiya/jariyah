@@ -6,6 +6,7 @@ import { sealData, unsealData } from "iron-session";
 import { cookies } from "next/headers";
 
 import {
+  GUEST_ACCOUNT_COOKIE,
   GUEST_COOKIE_PREFIX,
   GUEST_TTL_SECONDS,
   ID_TOKEN_COOKIE,
@@ -23,10 +24,12 @@ import { createUserClient, type UserSession } from "@/lib/sdk";
  */
 
 export interface AuthSession {
+  /** A guest has no Quran ID behind the session: no tokens and no User API calls. */
+  guest?: true;
   name: string | null;
-  /** Stable Quran ID subject. */
+  /** Stable Quran ID subject, or `guest:<id>` for a guest. */
   sub: string;
-  tokens: Omit<UserSession, "idToken">;
+  tokens: Omit<UserSession, "idToken"> | null;
 }
 
 export interface OAuthTransaction {
@@ -62,9 +65,34 @@ const unseal = async <T>(value: string | undefined): Promise<T | null> => {
   }
 };
 
+const GUEST_SUB = /^guest:[0-9a-f-]{36}$/;
+
 export const readAuth = async (): Promise<AuthSession | null> => {
   const session = await unseal<AuthSession>(cookies().get(SESSION_COOKIE)?.value);
-  return session?.sub && session.tokens?.accessToken ? session : null;
+  if (!session?.sub) {
+    return null;
+  }
+
+  if (session.guest) {
+    return GUEST_SUB.test(session.sub) ? { ...session, tokens: null } : null;
+  }
+
+  return session.tokens?.accessToken ? session : null;
+};
+
+/**
+ * Starts a guest session. The guest's id is kept in a cookie of its own that
+ * outlives signing out, so the same browser comes back to the memorials it made.
+ * Only callable where cookies can be set.
+ */
+export const writeGuestAuth = async (): Promise<void> => {
+  const jar = cookies();
+  const known = await unseal<{ sub: string }>(jar.get(GUEST_ACCOUNT_COOKIE)?.value);
+  const sub = known?.sub && GUEST_SUB.test(known.sub) ? known.sub : `guest:${crypto.randomUUID()}`;
+  const session: AuthSession = { guest: true, name: null, sub, tokens: null };
+
+  jar.set(GUEST_ACCOUNT_COOKIE, await seal({ sub }, GUEST_TTL_SECONDS), cookieOptions(GUEST_TTL_SECONDS));
+  jar.set(SESSION_COOKIE, await seal(session, GUEST_TTL_SECONDS), cookieOptions(GUEST_TTL_SECONDS));
 };
 
 /** Only callable where cookies can be set: route handlers and server actions. */
@@ -123,7 +151,7 @@ export const clearOAuth = (): void => {
  */
 export const getUserClient = async () => {
   const session = await readAuth();
-  if (!session) {
+  if (!session?.tokens) {
     return null;
   }
 
