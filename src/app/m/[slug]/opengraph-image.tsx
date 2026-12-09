@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/constants";
 import { formatGregorian, formatHijri } from "@/lib/dates";
 import { getMemorialBySlug, getState, resolveViewer } from "@/lib/memorial";
 import { foldToJuz, OG_SIZE, renderCard } from "@/lib/og";
+import { hijriOf, momentOf } from "@/lib/ramadan";
 import english from "@/messages/en.json";
 
 export const dynamic = "force-dynamic";
@@ -25,16 +26,30 @@ export default async function MemorialCard({ params }: { params: { slug: string 
   const own = (await import(`@/messages/${locale}.json`)).default as Partial<typeof english>;
   const t = createTranslator({
     locale,
-    messages: { memorial: { ...english.memorial, ...own.memorial } },
-    namespace: "memorial",
+    messages: { memorial: { ...english.memorial, ...own.memorial }, ramadan: { ...english.ramadan, ...own.ramadan } },
   });
+  const count = [
+    t("memorial.progress", { done: state.counts.done, total: state.counts.total }),
+    t("memorial.duas", { count: state.counts.duas }),
+  ];
+
+  // A Ramadan khatam is drawn at night. Messaging apps keep a preview for days,
+  // so it names the month and not the night, which would soon be wrong.
+  const now = new Date();
+  const moment = state.ramadan ? momentOf(state.ramadan, now, "UTC") : null;
+  if (state.ramadan && moment && moment.phase !== "after") {
+    return renderCard({
+      eyebrow: `Jariyah · ${t("ramadan.label", { year: state.ramadan.hijriYear })}`,
+      lines: [t("ramadan.cardLine"), ...count],
+      night: moment.phase === "during" ? moment.night : hijriOf(now.toISOString().slice(0, 10)).day,
+      parts: foldToJuz(state.parts),
+      title: memorial.nameLatin,
+    });
+  }
 
   return renderCard({
     eyebrow: "Jariyah",
-    lines: [
-      `${formatGregorian(memorial.passedOn, locale)} · ${formatHijri(memorial.passedOn, locale)}`,
-      `${t("progress", { done: state.counts.done, total: state.counts.total })}, ${t("duas", { count: state.counts.duas })}`,
-    ],
+    lines: [`${formatGregorian(memorial.passedOn, locale)} · ${formatHijri(memorial.passedOn, locale)}`, ...count],
     parts: foldToJuz(state.parts),
     title: memorial.nameLatin,
   });

@@ -8,6 +8,7 @@ import { localeOf } from "@/lib/constants";
 import { formatGregorian, formatHijri } from "@/lib/dates";
 import { appUrl } from "@/lib/env";
 import { getMemorialBySlug } from "@/lib/memorial";
+import { momentOf, planOfStored } from "@/lib/ramadan";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { follow: false, index: false } };
@@ -22,6 +23,8 @@ export default async function PosterPage({ params }: { params: { slug: string } 
   const t = await getTranslations();
   const locale = localeOf(await getLocale());
   const url = appUrl(`/m/${memorial.slug}`);
+  const plan = memorial.ramadanFirstFast ? planOfStored(memorial.ramadanFirstFast) : null;
+  const ramadan = plan && momentOf(plan, new Date(), "UTC").phase !== "after" ? plan : null;
   const qr = await QRCode.toString(url, {
     color: { dark: "#1F2A2E", light: "#0000" },
     errorCorrectionLevel: "M",
@@ -43,7 +46,10 @@ export default async function PosterPage({ params }: { params: { slug: string } 
         {/* eslint-disable-next-line @next/next/no-img-element -- a plain image prints; a background would not */}
         <img alt="" aria-hidden className="absolute inset-0 h-full w-full select-none" src="/art/frame.webp" />
         <div className="relative flex h-full flex-col items-center justify-center px-[15%] py-[13%]">
-          <p className="font-serif text-[2.7cqw] tracking-wide text-ink/65">{t("app.name")}</p>
+          <p className="font-serif text-[2.7cqw] tracking-wide text-ink/65">
+            {t("app.name")}
+            {ramadan && ` · ${t("ramadan.label", { year: ramadan.hijriYear })}`}
+          </p>
           <h1 className="mt-[6%] font-serif text-[7cqw] leading-tight">{memorial.nameLatin}</h1>
           {memorial.nameArabic && (
             <p className="mt-3 font-naskh text-[5.4cqw] leading-relaxed" dir="rtl" lang="ar">
@@ -55,7 +61,7 @@ export default async function PosterPage({ params }: { params: { slug: string } 
           </p>
 
           <div className="mt-[9%] w-[46%] rounded-2xl border border-rule bg-white p-[4%]" dangerouslySetInnerHTML={{ __html: qr }} />
-          <p className="mt-[7%] font-serif text-[3.6cqw] leading-snug">{t("manage.posterLine")}</p>
+          <p className="mt-[7%] font-serif text-[3.6cqw] leading-snug">{t(ramadan ? "ramadan.posterLine" : "manage.posterLine")}</p>
           <p className="mt-2 text-[2.3cqw] text-ink/65" dir="ltr">
             {url.replace(/^https?:\/\//, "")}
           </p>

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { useTimeZone } from "@/lib/client";
 import { LOCALES, type Locale } from "@/lib/constants";
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
@@ -18,14 +19,60 @@ interface Props {
   fresh: boolean;
   initialLocale: Locale;
   openCount: number;
+  /** A Ramadan khatam in its month: tonight's picture is offered for a status. */
+  ramadan: boolean;
   slug: string;
   /** Ready share text per language: the invitation, and the open-parts reminder. */
   texts: Record<Locale, { invite: string; open: string }>;
   url: string;
 }
 
-export default function ShareBox({ fresh, initialLocale, openCount, slug, texts, url }: Props) {
+export default function ShareBox({ fresh, initialLocale, openCount, ramadan, slug, texts, url }: Props) {
   const t = useTranslations();
+  const timeZone = useTimeZone();
+  const pictureHref = `/m/${slug}/night?tz=${encodeURIComponent(timeZone)}`;
+  const picture = useRef<{ file: Promise<File | null>; href: string } | null>(null);
+
+  // The picture is fetched as soon as the button is touched, so that the phone's
+  // own share sheet can open at once on the tap that follows.
+  const warmPicture = () => {
+    if (picture.current?.href === pictureHref) {
+      return;
+    }
+
+    picture.current = {
+      file: fetch(pictureHref)
+        .then(async (response) =>
+          response.ok ? new File([await response.blob()], "jariyah-ramadan.png", { type: "image/png" }) : null,
+        )
+        .catch(() => null),
+      href: pictureHref,
+    };
+  };
+
+  const sharePicture = async (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+      return;
+    }
+
+    // Without a share sheet for files, the link opens the picture to be saved by hand.
+    event.preventDefault();
+    warmPicture();
+    const file = await picture.current?.file;
+    try {
+      if (file && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+    }
+
+    window.location.assign(pictureHref);
+  };
+
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [kind, setKind] = useState<"invite" | "open">("invite");
   const [text, setText] = useState(texts[initialLocale].invite);
@@ -112,6 +159,22 @@ export default function ShareBox({ fresh, initialLocale, openCount, slug, texts,
         >
           {t("share.whatsapp")}
         </a>
+        {ramadan && (
+          <div>
+            <a
+              className="btn-line w-full"
+              download="jariyah-ramadan.png"
+              href={pictureHref}
+              onClick={sharePicture}
+              onFocus={warmPicture}
+              onPointerEnter={warmPicture}
+              onTouchStart={warmPicture}
+            >
+              {t("ramadan.statusPicture")}
+            </a>
+            <p className="hint text-center">{t("ramadan.statusHint")}</p>
+          </div>
+        )}
         <Link className="btn-line" href={`/m/${slug}`}>
           {t("share.open")}
         </Link>
