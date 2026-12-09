@@ -4,7 +4,23 @@ When someone dies, the people who loved them finish the Quran together.
 
 A family member creates a memorial and shares one link, usually alongside the death notice. Each person who opens it takes one juz, reads it on the page from Quran Foundation text and audio, and ends with a dua from the Quran. A mushaf on the memorial page fills in as parts are finished. Nobody installs anything, and a reader needs no account.
 
+In Ramadan the same link becomes a khatam for someone the family misses, read over the nights of the month: one juz a night, each ending in dua.
+
 Built for the BuildGood hackathon, Quran track.
+
+## Ramadan
+
+Ramadan is when a family reads the Quran together, and when an empty place at the table is felt most. From about ten weeks before the month and through it, the home page leads with a khatam read over its nights. Ordinary memorials work as before, all year.
+
+- **A part each night.** The family confirms their first day of fasting. The date is filled in from the calculated Umm al-Qura calendar and can be moved by up to three days, because a community that goes by sighting may begin a day apart. Night 1 goes with juz 1, night 2 with juz 2, and so on; with half-juz parts it is two a night. When the month has 29 nights, the last night carries the rest.
+- **Choosing a night ahead.** Relatives can take their night weeks before Ramadan. A part taken early is held until its own night has passed, then returns quietly if it was not read.
+- **Tonight.** During the month the memorial page shows the night's number, tonight's part and how it stands. Parts of earlier nights that are still open sit beside it under "Also open". The app has no word for late or missed, and no streaks.
+- **The night edition.** The page opens under a night sky. The moon is drawn from the night's number, so it is a thin crescent on night 1 and full at the middle of the month. Two painted lanterns hang beside it. The reading screens stay on paper.
+- **Verses of Ramadan.** One tap opens 2:185 and 2:186 with translation and audio, and Surah Al-Qadr as well in the last ten nights. They come from the Content API like every other verse.
+- **Reading now.** While someone has their part open, the memorial page says "1 person is reading now". It is a number only and never a name.
+- **Sharing.** The invitation speaks of Ramadan instead of a death just announced, the link preview is drawn at night, the poster asks people to take a night, and the share page offers a phone-shaped picture of the mushaf as it stands tonight, for a status or story. None of these carry Quran text.
+
+A night is taken to begin at six in the evening, local time, since the app does not ask where a reader is. Only the first khatam of a memorial follows the nights; a second one in the same month is read freely.
 
 ## What works
 
@@ -21,6 +37,7 @@ Built for the BuildGood hackathon, Quran track.
 - **Sadaqah jariyah link.** The family can attach a LaunchGood campaign they already run. It shows as a link; nothing is created on LaunchGood.
 - **Five languages:** Indonesian, English, Malay, Arabic and Urdu, with right-to-left layout, Hijri dates beside Gregorian ones, and a large-text mode.
 - **Share card** with the name, the dates and the mushaf's progress. It never carries Quran text.
+- **Reading now.** A small count of readers who have their part open at that moment, without names.
 
 Not built: surah goals (one surah read N times), masjid pages, and pushed or emailed reminders. The LaunchGood link is a plain link; the LaunchGood API is not called.
 
@@ -36,6 +53,8 @@ Jariyah is built on what every school accepts, dua for the deceased, and leaves 
 - Only a signed-in family member creates a memorial. There is no cause-of-death field and no photo. Pages are unlisted and marked `noindex`, anyone can report one, and the organiser can close or delete it.
 - Completion is quiet: the mushaf is gold, the leaf catches the light once, and a closing dua is offered.
 - The artwork carries no people, no animals and no script. Calligraphy and Quran text are never generated: the only Arabic of the Quran on any screen is the text served by Quran Foundation.
+- In Ramadan the app counts nights and nothing else. It does not say which night is Laylat al-Qadr, shows no hadith or dua text of its own, and has no countdown to iftar. Hijri dates are calculated, the form says so, and the family's own first day always stands.
+- A Ramadan khatam is still for someone who has died. The form asks for the same name and date of passing as any memorial.
 
 The positions this rests on, as summarised in the build plan: Dar al-Ifta Egypt on reciting for the deceased; IslamQA answer 459033 on the early Shafi'i view and the consensus on dua and charity; Al-Risalah (2025) on NU and Muhammadiyah practice in Indonesia; Darul Iftaa Zambia on khatam arranged over WhatsApp.
 
@@ -47,7 +66,7 @@ All Quran text, translation, tafsir, recitation audio and mushaf fonts come from
 | --- | --- |
 | Mushaf pages, words, translation | `GET /content/api/v4/verses/by_page/{page}` |
 | Juz and hizb boundaries | `GET /content/api/v4/juzs`, `verses/by_juz/{n}`, `verses/by_hizb/{n}` |
-| Duas | `GET /content/api/v4/verses/by_key/{key}` |
+| Duas, verses of Ramadan | `GET /content/api/v4/verses/by_key/{key}` |
 | Tafsir note | `GET /content/api/v4/tafsirs/{id}/by_ayah/{key}` |
 | Translations, recitations, chapter names | `resources/translations`, `resources/recitations`, `chapters` |
 | Sign-in | Quran ID, OAuth2 Authorization Code with PKCE |
@@ -56,6 +75,8 @@ All Quran text, translation, tafsir, recitation audio and mushaf fonts come from
 ## For judges
 
 Open the demo memorial and take any open part as a guest. No account is needed. To try the organiser side, sign in with a Quran ID and choose "Create a memorial".
+
+Ramadan 1448 begins around 8 February 2027, so a khatam created today shows the weeks before the month: a countdown, and nights to choose. To see the month in progress there is a second demo memorial, seeded as if its first day of fasting was eleven days ago, so it opens on night 12 and moves on a night each evening. That date is demo data written by the seed script. The app itself only accepts a first day within three days of a calculated Ramadan.
 
 Quran content is read with the production content client, so all thirty juz and the four dua verses are served. Sign-in runs against Quran ID's pre-live environment until the production user scopes are approved, so use a pre-live Quran ID account. If the app is ever pointed at pre-live for content too, only juz 1 and 2 open and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2.
 
@@ -69,6 +90,8 @@ cp .env.example .env.local      # then fill in the values
 docker compose up -d            # Postgres on 127.0.0.1:54329
 pnpm db:migrate
 pnpm db:seed                    # prints the link to a demo memorial for a fictional name
+pnpm db:seed ramadan 12         # a Ramadan khatam seen on night 12 of the month
+pnpm db:seed ramadan soon       # a Ramadan khatam for the coming Ramadan, before it begins
 pnpm dev
 ```
 
@@ -89,6 +112,7 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 
 - `src/app` has the pages and route handlers. `/m/[slug]` is the memorial, with `read/[part]`, `dua`, `share`, `manage`, `poster` and `keepsake` under it.
 - `src/lib/memorial.ts` holds every rule about claiming, finishing, releasing and expiring a part.
+- `src/lib/ramadan.ts` is the date arithmetic for Ramadan khatams: which night it is, which parts are tonight's, and the moon's phase. It has no side effects and runs on the server and in the browser.
 - `src/lib/qf` is the only code that talks to the Content and User APIs. `src/lib/sdk.ts` builds the `@quranjs/api` clients.
 - `src/lib/events.ts` listens on one Postgres channel per server instance and fans changes out to the pages over server-sent events.
 - `public/sw.js` is the service worker for offline reading. It is registered in production builds only.
@@ -104,6 +128,6 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 - Postgres with Drizzle ORM and `postgres`; `LISTEN/NOTIFY` for live updates.
 - iron-session for sealed cookies, `next/og` for share cards, `qrcode` for the poster.
 - IBM Plex Sans, IBM Plex Serif, IBM Plex Sans Arabic and Noto Naskh Arabic for the interface; QCF V2 page fonts from Quran Foundation for Quran text.
-- [Higgsfield](https://higgsfield.ai) made the artwork in `public/art`: the paper grain, the gold leaf, the illuminated medallion, divider and poster frame (GPT Image 2.6), and the short silent film of light through a lattice on the home page (Seedance 2.5, from a generated still). Every image and the film's frames were checked by eye for figures and stray script before use. The film is skipped for readers who ask for reduced motion or data saving.
+- [Higgsfield](https://higgsfield.ai) made the artwork in `public/art`: the paper grain, the gold leaf, the illuminated medallion, divider and poster frame (GPT Image 2.6), and the short silent film of light through a lattice on the home page (Seedance 2.5, from a generated still). For Ramadan it also made the same room at night with its own short film, the painted lantern and the star field. Every image and the films' frames were checked by eye for figures and stray script before use. The films are skipped for readers who ask for reduced motion or data saving.
 - Vitest, ESLint, and Playwright for checking screens during development.
 - The translations into Indonesian, Malay, Arabic and Urdu were drafted with Claude and need a native reader's review before launch.

@@ -11,6 +11,7 @@ Keep changes small, explicit and easy to review.
 - Route handlers: `src/app/api/**/route.ts` and `src/app/callback/route.ts`.
 - Pages: `src/app/**/page.tsx`. Client components: `src/components`.
 - Claim rules: `src/lib/memorial.ts`. Database schema: `src/lib/db`, migrations in `db/migrations`.
+- Ramadan khatams: `src/lib/ramadan.ts` (pure date arithmetic, shared by server and browser).
 - Quran Foundation access: `src/lib/qf` and `src/lib/sdk.ts`.
 - Sessions: `src/lib/session.ts`. Environment: `src/lib/env.ts`.
 - Copy: `src/messages/*.json`, one file per language.
@@ -25,6 +26,14 @@ Keep changes small, explicit and easy to review.
 - Artwork in `public/art` is decoration: no people, no animals, no script. Never add generated calligraphy or generated Quran text, and look at every new image closely for stray letter-like marks before it ships.
 - Motion is rare and slow, and every animation has a reduced-motion path. No confetti or celebration effects: completion is quiet.
 - A new string goes into every language file. `en.json` is the source.
+
+## Ramadan rules
+
+- A part not read on its night stays open. Never write "late", "missed", "behind" or a streak, in any language.
+- The app counts nights. It does not say which night is Laylat al-Qadr and adds no hadith or dua text of its own. Verses shown for Ramadan are fetched by number like any other.
+- Hijri dates are calculated (Umm al-Qura). The family's confirmed first day of fasting is the only source for which night it is.
+- "Reading now" is a count. It never says who is reading, and it is not kept as history.
+- The night palette (`.night` in `globals.css`) is for headers and share images. Quran text is always read on paper.
 
 ## SDK boundary
 
