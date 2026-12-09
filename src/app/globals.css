@@ -53,10 +53,20 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* The page is a sheet of handmade paper: a neutral grain laid over the paper colour. */
   body {
     @apply bg-paper font-sans text-ink antialiased;
+    background-image: url("/art/paper-grain.webp");
+    background-size: 320px 320px;
+    background-blend-mode: overlay;
     text-rendering: optimizeLegibility;
     font-synthesis: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      background-blend-mode: soft-light;
+    }
   }
 
   :focus-visible {
@@ -113,6 +123,18 @@
     @apply rounded-2xl border border-rule bg-leaf;
   }
 
+  /* Gold leaf, for the few places that mark something finished. */
+  .gold-leaf {
+    background-color: rgb(var(--gold));
+    background-image: url("/art/gold-leaf.webp");
+    background-size: 256px 256px;
+  }
+
+  /* An eight-point star cut from whatever fills it. */
+  .star-8 {
+    clip-path: polygon(50.0% 0.0%, 64.7% 14.6%, 85.4% 14.6%, 85.4% 35.3%, 100.0% 50.0%, 85.4% 64.7%, 85.4% 85.4%, 64.7% 85.4%, 50.0% 100.0%, 35.3% 85.4%, 14.6% 85.4%, 14.6% 64.7%, 0.0% 50.0%, 14.6% 35.3%, 14.6% 14.6%, 35.3% 14.6%);
+  }
+
   .eyebrow {
     @apply text-[0.72rem] font-medium uppercase tracking-[0.16em] text-ink/65;
   }
@@ -133,13 +155,45 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @keyframes settle {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes turn-next {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes turn-prev {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet {
+    from {
+      opacity: 0;
+    }
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    animation-duration: 180ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
+
 }
 
 @media print {
@@ -149,5 +203,10 @@
 
   body {
     background: #fff;
+  }
+
+  .gold-leaf {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

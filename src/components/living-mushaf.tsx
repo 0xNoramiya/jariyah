@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PartStatus } from "@/lib/memorial-types";
 
@@ -11,6 +11,10 @@ export interface MushafPart {
 }
 
 interface Props {
+  /** The khatam is complete: the gold catches the light once. */
+  complete?: boolean;
+  /** Gild the finished parts one after another when the drawing scrolls into view. */
+  introduce?: boolean;
   /** Accessible summary of the whole drawing. */
   label: string;
   /** Formats a part number in the reader's numerals. */
@@ -35,6 +39,10 @@ const PITCH = 17.2;
 const BAND_H = 12;
 const BAND_TOP = TOP + FRAME + 6.5;
 
+// Text that sits on gold leaf, in both light and dark themes.
+const ON_GOLD = "#33270f";
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const pageX = (side: "left" | "right") => (side === "right" ? SPINE + 4 : SPINE - 4 - PAGE_W);
 
 /** A page that bows gently toward the spine, like an open book lying flat. */
@@ -51,7 +59,9 @@ const pagePath = (side: "left" | "right") => {
  * An open part is a faint outline, a part being read carries a thin ink line,
  * and a finished part fills with gold leaf.
  */
-export default function LivingMushaf({ label, numeral, onPick, partLabel, parts, unit }: Props) {
+export default function LivingMushaf({ complete, introduce, label, numeral, onPick, partLabel, parts, unit }: Props) {
+  const svg = useRef<SVGSVGElement | null>(null);
+  const [intro, setIntro] = useState<"idle" | "play" | "wait">("idle");
   const previous = useRef<Map<number, PartStatus> | null>(null);
   const fresh = new Set<number>();
 
@@ -67,7 +77,38 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
     previous.current = new Map(parts.map((part) => [part.no, part.status]));
   });
 
+  // The introduction plays only when the drawing starts below the fold, so that
+  // nothing already on screen is hidden and shown again.
+  useBrowserLayoutEffect(() => {
+    const element = svg.current;
+    if (!introduce || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.85) {
+      return;
+    }
+
+    setIntro("wait");
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIntro("play");
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [introduce]);
+
   const perBand = unit === "hizb" ? 2 : 1;
+  const order = new Map(
+    parts
+      .filter((part) => part.status !== "open")
+      .map((part, index) => [part.no, index] as const),
+  );
   const byNo = new Map(parts.map((part) => [part.no, part]));
   const format = numeral ?? ((n: number) => String(n));
 
@@ -85,17 +126,25 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
     <svg
       aria-label={label}
       className="living-mushaf block h-auto w-full select-none"
+      ref={svg}
       role="group"
       viewBox={`0 0 ${W} ${H}`}
     >
       <style>{`
-        .living-mushaf .leaf-in { transform-box: fill-box; transform-origin: 100% 50%; animation: jariyah-leaf 1900ms cubic-bezier(0.22, 0.61, 0.2, 1) both; }
-        .living-mushaf .line-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: jariyah-line 900ms ease-out forwards; }
+        .living-mushaf .leaf-in { transform-box: fill-box; transform-origin: 100% 50%; animation: jariyah-leaf 1100ms cubic-bezier(0.22, 0.8, 0.2, 1) both; }
+        .living-mushaf .line-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: jariyah-line 800ms cubic-bezier(0.22, 0.8, 0.2, 1) forwards; }
+        .living-mushaf .await { opacity: 0; }
+        .living-mushaf .sheen { animation: jariyah-sheen 2400ms cubic-bezier(0.4, 0, 0.2, 1) 500ms both; }
         .living-mushaf [role="button"] { cursor: pointer; outline: none; }
         .living-mushaf [role="button"]:focus-visible .hit { stroke: rgb(var(--sage)); stroke-width: 1.5; }
-        .living-mushaf [role="button"]:hover .band { stroke: rgb(var(--sage)); }
-        @keyframes jariyah-leaf { from { transform: scaleX(0); opacity: 0.35; filter: blur(2.5px); } 60% { filter: blur(0.6px); } to { transform: scaleX(1); opacity: 1; filter: blur(0); } }
+        @media (hover: hover) and (pointer: fine) { .living-mushaf [role="button"]:hover .band { stroke: rgb(var(--sage)); } }
+        @keyframes jariyah-leaf { from { transform: scaleX(0); opacity: 0.4; filter: brightness(1.5); } 55% { transform: scaleX(1); opacity: 1; filter: brightness(1.4); } to { transform: scaleX(1); opacity: 1; filter: brightness(1); } }
         @keyframes jariyah-line { to { stroke-dashoffset: 0; } }
+        @keyframes jariyah-sheen { from { transform: translateX(-70%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+          .living-mushaf .sheen { display: none; }
+          @keyframes jariyah-leaf { from { opacity: 0; } to { opacity: 1; } }
+        }
       `}</style>
 
       <defs>
@@ -104,9 +153,21 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
           <stop offset="0.5" stopColor="rgb(var(--ink))" stopOpacity="0.13" />
           <stop offset="1" stopColor="rgb(var(--ink))" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="jariyah-leaf" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="rgb(var(--gold))" stopOpacity="0.82" />
-          <stop offset="1" stopColor="rgb(var(--gold))" stopOpacity="1" />
+        {/* Real gold leaf. The pattern is laid across the whole drawing, so every band shows a different piece of it. */}
+        <pattern height="132" id="jariyah-gold" patternUnits="userSpaceOnUse" width="132">
+          <rect fill="rgb(var(--gold))" height="132" width="132" />
+          <image height="132" href="/art/gold-leaf.webp" preserveAspectRatio="none" width="132" />
+        </pattern>
+        <linearGradient id="jariyah-bevel" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
+          <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.75" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.16" />
+        </linearGradient>
+        <linearGradient id="jariyah-light" x1="0" x2="1">
+          <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.6" />
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
 
@@ -161,6 +222,9 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
           const midY = band.y + BAND_H / 2;
           const interactive = Boolean(onPick) && (part.status === "open" || part.mine);
           const isFresh = fresh.has(partNo);
+          const delay = intro === "play" ? { animationDelay: `${(order.get(partNo) ?? 0) * 70}ms` } : undefined;
+          const leafClass = intro === "wait" ? "await" : isFresh || intro === "play" ? "leaf-in" : undefined;
+          const lineClass = intro === "wait" ? "await" : isFresh || intro === "play" ? "line-in" : undefined;
           const pick = () => onPick?.(partNo);
 
           return (
@@ -196,8 +260,9 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
               {part.status === "claimed" && (
                 <>
                   <line
-                    className={isFresh ? "line-in" : undefined}
+                    className={lineClass}
                     pathLength="1"
+                    style={delay}
                     stroke="rgb(var(--sage))"
                     strokeLinecap="round"
                     strokeWidth={part.mine ? 1.8 : 1.1}
@@ -210,22 +275,15 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
               )}
 
               {part.status === "done" && (
-                <g className={isFresh ? "leaf-in" : undefined}>
-                  <rect fill="url(#jariyah-leaf)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
-                  <line
-                    stroke="rgb(var(--leaf) / 0.5)"
-                    strokeWidth="0.5"
-                    x1={x + 2}
-                    x2={x + width - 2}
-                    y1={band.y + 1.4}
-                    y2={band.y + 1.4}
-                  />
+                <g className={leafClass} style={delay}>
+                  <rect fill="url(#jariyah-gold)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
+                  <rect fill="url(#jariyah-bevel)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
                 </g>
               )}
 
               <text
                 dominantBaseline="central"
-                fill={part.status === "done" ? "rgb(var(--leaf))" : "rgb(var(--ink) / 0.5)"}
+                fill={part.status === "done" && intro !== "wait" ? ON_GOLD : "rgb(var(--ink) / 0.5)"}
                 fontSize="6.6"
                 fontWeight="500"
                 style={{ fontVariantNumeric: "tabular-nums" }}
@@ -250,6 +308,32 @@ export default function LivingMushaf({ label, numeral, onPick, partLabel, parts,
             </g>
           );
         }),
+      )}
+
+      {complete && (
+        <g aria-hidden pointerEvents="none">
+          <clipPath id="jariyah-done">
+            {bands.map((band) =>
+              Array.from({ length: perBand }, (_, half) => {
+                const partNo = unit === "hizb" ? (band.juz - 1) * 2 + half + 1 : band.juz;
+                if (byNo.get(partNo)?.status !== "done") {
+                  return null;
+                }
+
+                const gap = perBand === 2 ? 3 : 0;
+                const width = (band.width - gap) / perBand;
+                const x = perBand === 2 && half === 0 ? band.x + width + gap : band.x;
+                return <rect height={BAND_H} key={partNo} rx="1.6" width={width} x={x} y={band.y} />;
+              }),
+            )}
+          </clipPath>
+          <g clipPath="url(#jariyah-done)">
+            {/* The slant sits on its own group: the animation owns the rectangle's transform. */}
+            <g transform={`skewX(-20) translate(${H * 0.18} 0)`}>
+              <rect className="sheen" fill="url(#jariyah-light)" height={H} width={W} x={0} y={0} />
+            </g>
+          </g>
+        </g>
       )}
     </svg>
   );

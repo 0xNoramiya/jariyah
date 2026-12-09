@@ -37,11 +37,28 @@ const config: Config = {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
+        // A mushaf opens to the left: the next page arrives from the left, the one before from the right.
+        "turn-next": {
+          from: { opacity: "0", transform: "translateX(-16px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        "turn-prev": {
+          from: { opacity: "0", transform: "translateX(16px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        // An ornament coming to rest: used once, for a finished khatam or a dua made.
+        settle: {
+          from: { opacity: "0", transform: "scale(0.94) rotate(-12deg)" },
+          to: { opacity: "1", transform: "scale(1) rotate(0deg)" },
+        },
       },
       animation: {
         rise: "rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both",
         sheet: "sheet 280ms cubic-bezier(0.32, 0.72, 0, 1) both",
         fade: "fade 240ms ease-out both",
+        "turn-next": "turn-next 260ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
+        "turn-prev": "turn-prev 260ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
+        settle: "settle 900ms cubic-bezier(0.22, 0.8, 0.2, 1) both",
       },
     },
   },
