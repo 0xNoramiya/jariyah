@@ -1,0 +1,365 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import {
+  CLAIM_HOUR_CHOICES,
+  DEFAULT_CLAIM_HOURS,
+  LOCALES,
+  MAX_NAME_LENGTH,
+  MAX_REMEMBRANCE_LENGTH,
+  type Locale,
+} from "@/lib/constants";
+import { formatHijri } from "@/lib/dates";
+import type { ReminderKind } from "@/lib/memorial-types";
+import type { TranslationChoice } from "@/lib/qf/types";
+
+const LANGUAGE_NAMES: Record<Locale, string> = {
+  ar: "العربية",
+  en: "English",
+  id: "Bahasa Indonesia",
+  ms: "Bahasa Melayu",
+  ur: "اردو",
+};
+
+const REMINDERS: readonly ReminderKind[] = ["day7", "day40", "day100", "anniversary"];
+const STEPS = 3;
+
+interface Props {
+  defaultTranslations: Record<Locale, number | null>;
+  hizbAvailable: boolean;
+  initialLocale: Locale;
+  today: string;
+  translations: TranslationChoice[];
+}
+
+export default function CreateForm({ defaultTranslations, hizbAvailable, initialLocale, today: serverToday, translations }: Props) {
+  const t = useTranslations();
+  const router = useRouter();
+
+  const [step, setStep] = useState(1);
+  const [nameLatin, setNameLatin] = useState("");
+  const [nameArabic, setNameArabic] = useState("");
+  const [remembrance, setRemembrance] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [today, setToday] = useState(serverToday);
+  const [passedOn, setPassedOn] = useState(serverToday);
+  const [unit, setUnit] = useState<"hizb" | "juz">("juz");
+  const [targetCount, setTargetCount] = useState(1);
+  const [claimHours, setClaimHours] = useState<number>(DEFAULT_CLAIM_HOURS);
+  const [locale, setLocale] = useState<Locale>(initialLocale);
+  const [translationId, setTranslationId] = useState<number>(defaultTranslations[initialLocale] ?? 0);
+  const [reminders, setReminders] = useState<ReminderKind[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The server knows the date in UTC; the family's own calendar day may already be the next one.
+  useEffect(() => {
+    const now = new Date();
+    const local = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    setToday(local);
+    setPassedOn((held) => (held === serverToday ? local : held));
+  }, [serverToday]);
+
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(passedOn) && passedOn <= today;
+  const canContinue = step === 1 ? Boolean(nameLatin.trim()) && consent : step === 2 ? validDate : true;
+
+  const chooseLocale = (next: Locale) => {
+    setLocale(next);
+    setTranslationId(defaultTranslations[next] ?? 0);
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/memorials", {
+        body: JSON.stringify({
+          claimHours,
+          locale,
+          nameArabic,
+          nameLatin,
+          passedOn,
+          remembrance,
+          reminders,
+          targetCount,
+          translationId,
+          unit,
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const result = (await response.json()) as { error?: string; ok: boolean; slug?: string };
+
+      if (result.ok && result.slug) {
+        router.push(`/m/${result.slug}/share?new=1`);
+        return;
+      }
+
+      setError(
+        result.error === "invalid"
+          ? t("create.errorInvalid")
+          : result.error === "unavailable"
+            ? t("create.errorUnavailable")
+            : t("app.error"),
+      );
+    } catch {
+      setError(t("app.error"));
+    }
+
+    setBusy(false);
+  };
+
+  const hourLabel = (hours: number) =>
+    hours === 24 ? t("create.hours24") : hours === 168 ? t("create.hours168") : t("create.hours72");
+
+  return (
+    <form
+      className="mt-8"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canContinue || busy) {
+          return;
+        }
+
+        if (step < STEPS) {
+          setStep(step + 1);
+          window.scrollTo({ top: 0 });
+        } else {
+          submit();
+        }
+      }}
+    >
+      <div aria-hidden className="mb-2 flex gap-1.5">
+        {Array.from({ length: STEPS + 1 }, (_, index) => (
+          <span className={`h-1 flex-1 rounded-full ${index < step ? "bg-gold" : "bg-rule"}`} key={index} />
+        ))}
+      </div>
+      <p className="eyebrow">{t("create.stepOf", { n: step, total: STEPS + 1 })}</p>
+
+      {step === 1 && (
+        <fieldset className="mt-5 flex animate-fade flex-col gap-5">
+          <legend className="font-serif text-2xl leading-snug">{t("create.whoTitle")}</legend>
+          <div className="mt-5">
+            <label className="label" htmlFor="name-latin">
+              {t("create.nameLatin")}
+            </label>
+            <input
+              autoComplete="off"
+              className="field"
+              id="name-latin"
+              maxLength={MAX_NAME_LENGTH}
+              onChange={(event) => setNameLatin(event.target.value)}
+              placeholder={t("create.nameLatinPh")}
+              required
+              value={nameLatin}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="name-arabic">
+              {t("create.nameArabic")}
+            </label>
+            <input
+              autoComplete="off"
+              className="field font-naskh text-xl"
+              dir="rtl"
+              id="name-arabic"
+              lang="ar"
+              maxLength={MAX_NAME_LENGTH}
+              onChange={(event) => setNameArabic(event.target.value)}
+              value={nameArabic}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="remembrance">
+              {t("create.remembrance")}
+            </label>
+            <input
+              autoComplete="off"
+              className="field"
+              id="remembrance"
+              maxLength={MAX_REMEMBRANCE_LENGTH}
+              onChange={(event) => setRemembrance(event.target.value)}
+              placeholder={t("create.remembrancePh")}
+              value={remembrance}
+            />
+          </div>
+          <label className="flex min-h-[2.75rem] items-start gap-3 text-[0.95rem] leading-snug">
+            <input
+              checked={consent}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--sage))]"
+              onChange={(event) => setConsent(event.target.checked)}
+              required
+              type="checkbox"
+            />
+            {t("create.consent")}
+          </label>
+        </fieldset>
+      )}
+
+      {step === 2 && (
+        <fieldset className="mt-5 animate-fade">
+          <legend className="font-serif text-2xl leading-snug">{t("create.whenTitle")}</legend>
+          <div className="mt-5">
+            <label className="label" htmlFor="passed-on">
+              {t("create.passedOn")}
+            </label>
+            <input
+              className="field"
+              id="passed-on"
+              max={today}
+              onChange={(event) => setPassedOn(event.target.value)}
+              required
+              type="date"
+              value={passedOn}
+            />
+            {validDate && <p className="hint">{t("create.hijri", { date: formatHijri(passedOn, locale) })}</p>}
+          </div>
+        </fieldset>
+      )}
+
+      {step === 3 && (
+        <div className="mt-5 flex animate-fade flex-col gap-7">
+          <h2 className="font-serif text-2xl leading-snug">{t("create.goalTitle")}</h2>
+
+          <fieldset>
+            <legend className="label">{t("create.unit")}</legend>
+            <div className="flex flex-col gap-2">
+              {(["juz", "hizb"] as const).map((option) => {
+                const disabled = option === "hizb" && !hizbAvailable;
+                return (
+                  <label
+                    className={`card flex cursor-pointer items-start gap-3 px-4 py-3.5 has-[:checked]:border-sage has-[:checked]:bg-sage/[0.06] ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+                    key={option}
+                  >
+                    <input
+                      checked={unit === option}
+                      className="mt-1 h-4 w-4 accent-[rgb(var(--sage))]"
+                      disabled={disabled}
+                      name="unit"
+                      onChange={() => setUnit(option)}
+                      type="radio"
+                    />
+                    <span>
+                      <span className="block font-medium">{t(option === "juz" ? "create.unitJuz" : "create.unitHizb")}</span>
+                      <span className="block text-sm text-ink/65">
+                        {disabled ? t("create.unitUnavailable") : t(option === "juz" ? "create.unitJuzHint" : "create.unitHizbHint")}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="label">{t("create.claimWindow")}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {CLAIM_HOUR_CHOICES.map((hours) => (
+                <label
+                  className="card flex min-h-[3rem] cursor-pointer items-center justify-center px-2 text-center text-[0.95rem] has-[:checked]:border-sage has-[:checked]:bg-sage/[0.06]"
+                  key={hours}
+                >
+                  <input
+                    checked={claimHours === hours}
+                    className="sr-only"
+                    name="claim-hours"
+                    onChange={() => setClaimHours(hours)}
+                    type="radio"
+                  />
+                  {hourLabel(hours)}
+                </label>
+              ))}
+            </div>
+            <p className="hint">{t("create.claimWindowHint")}</p>
+          </fieldset>
+
+          <div>
+            <label className="label" htmlFor="khatams">
+              {t("create.khatams")}
+            </label>
+            <select className="field" id="khatams" onChange={(event) => setTargetCount(Number(event.target.value))} value={targetCount}>
+              {[1, 2, 3, 4, 5, 6, 7].map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+            <p className="hint">{t("create.khatamsHint")}</p>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="page-language">
+              {t("create.pageLanguage")}
+            </label>
+            <select className="field" id="page-language" onChange={(event) => chooseLocale(event.target.value as Locale)} value={locale}>
+              {LOCALES.map((option) => (
+                <option key={option} value={option}>
+                  {LANGUAGE_NAMES[option]}
+                </option>
+              ))}
+            </select>
+            <p className="hint">{t("create.pageLanguageHint")}</p>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="translation">
+              {t("create.translation")}
+            </label>
+            <select className="field" id="translation" onChange={(event) => setTranslationId(Number(event.target.value))} value={translationId}>
+              <option value={0}>{t("create.translationNone")}</option>
+              {translations.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name} ({option.language.charAt(0).toUpperCase() + option.language.slice(1)})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <fieldset>
+            <legend className="label">{t("create.reminders")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {REMINDERS.map((kind) => (
+                <label
+                  className="card flex min-h-[3rem] cursor-pointer items-center gap-3 px-4 text-[0.95rem] has-[:checked]:border-sage has-[:checked]:bg-sage/[0.06]"
+                  key={kind}
+                >
+                  <input
+                    checked={reminders.includes(kind)}
+                    className="h-4 w-4 accent-[rgb(var(--sage))]"
+                    onChange={(event) =>
+                      setReminders((held) => (event.target.checked ? [...held, kind] : held.filter((item) => item !== kind)))
+                    }
+                    type="checkbox"
+                  />
+                  {t(`create.${kind}`)}
+                </label>
+              ))}
+            </div>
+            <p className="hint">{t("create.remindersHint")}</p>
+          </fieldset>
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-5 rounded-xl border border-rule bg-leaf px-4 py-3 text-sm" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-8 flex gap-2">
+        {step > 1 && (
+          <button className="btn-line" disabled={busy} onClick={() => setStep(step - 1)} type="button">
+            {t("create.previous")}
+          </button>
+        )}
+        <button className="btn-ink flex-1" disabled={!canContinue || busy} type="submit">
+          {step < STEPS ? t("create.next") : busy ? t("create.creating") : t("create.submit")}
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,74 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+
+import CreateForm from "@/components/create-form";
+import { LOCALES, localeOf, type Locale } from "@/lib/constants";
+import { defaultTranslationId, getHizbRanges, getTranslations as getQfTranslations } from "@/lib/qf/content";
+import type { TranslationChoice } from "@/lib/qf/types";
+import { readAuth } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("create");
+  return { robots: { follow: false, index: false }, title: t("title") };
+}
+
+export default async function CreatePage() {
+  const t = await getTranslations();
+  const locale = localeOf(await getLocale());
+  const auth = await readAuth();
+
+  if (!auth) {
+    return (
+      <main className="mx-auto w-full max-w-page px-5 pt-5">
+        <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
+          {t("app.name")}
+        </Link>
+        <h1 className="mt-12 font-serif text-[1.9rem] leading-tight">{t("create.needSignIn")}</h1>
+        <p className="mt-4 leading-relaxed text-ink/75">{t("create.needSignInBody")}</p>
+        <a className="btn-ink mt-8 w-full" href="/api/auth/start?returnTo=/create">
+          {t("app.signIn")}
+        </a>
+      </main>
+    );
+  }
+
+  let translations: TranslationChoice[] = [];
+  const defaults = Object.fromEntries(LOCALES.map((item) => [item, null])) as Record<Locale, number | null>;
+  let hizbAvailable = false;
+
+  try {
+    translations = (await getQfTranslations()).sort(
+      (a, b) => a.language.localeCompare(b.language) || a.name.localeCompare(b.name),
+    );
+    await Promise.all(
+      LOCALES.map(async (item) => {
+        defaults[item] = await defaultTranslationId(item);
+      }),
+    );
+    hizbAvailable = (await getHizbRanges()) !== null;
+  } catch {
+    /* The form still works: Arabic only, one juz each. */
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-page px-5 pt-5">
+      <div className="flex items-center justify-between text-sm">
+        <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
+          {t("app.name")}
+        </Link>
+        {auth.name && <span className="text-ink/65">{t("app.signedInAs", { name: auth.name })}</span>}
+      </div>
+      <h1 className="sr-only">{t("create.title")}</h1>
+      <CreateForm
+        defaultTranslations={defaults}
+        hizbAvailable={hizbAvailable}
+        initialLocale={locale}
+        today={new Date().toISOString().slice(0, 10)}
+        translations={translations}
+      />
+    </main>
+  );
+}
