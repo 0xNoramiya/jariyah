@@ -24,12 +24,12 @@ A night is taken to begin at six in the evening, local time, since the app does 
 
 ## What works
 
-- **Memorial page** with a living mushaf: two facing pages, fifteen bands each. An open part is a faint outline, a part being read has a thin ink line, a finished part turns gold. It updates live for everyone on the page.
+- **Memorial page** with a living mushaf: a painted mushaf lying open, fifteen lines to a page, one line for each part. A line not yet read is faint, a line being read is in ink, and a finished line is gilded, with the part's number in the round marker that closes it. It updates live for everyone on the page.
 - **Claiming a part.** One tap, an optional first name, no account. The claim is a single conditional update in Postgres, so two people can never hold the same part. A reader holds one part at a time. An unfinished part returns to the pool after the claim window (1, 3 or 7 days) and nobody is told.
 - **Reading in the app.** The juz opens as 15-line mushaf pages in the QCF V2 page fonts, or verse by verse with translation. Ayah-by-ayah recitation, a short tafsir note on tap, saved position, swipe between pages.
 - **Listening.** Someone who cannot read Arabic yet can listen with translation. Listens are counted on their own and never as khatam reading.
 - **Dua.** Every reading ends on a screen of Quranic duas with translation and audio. Anyone can open that screen and make dua without reading.
-- **Quran ID.** Signing in is needed only to create a memorial. A reader who signs in gets the reading added to their Quran.com activity and reading history.
+- **Quran ID, or a guest.** Signing in is needed only to create a memorial. Someone without a Quran ID can continue as a guest instead: the session is kept by that browser and carries no account. A reader who signs in with Quran ID gets the reading added to their Quran.com activity and reading history.
 - **Half-juz khatams.** The family can split the reading into 60 hizb for elderly readers, children or busy people.
 - **Reading without a signal.** A reader can keep their part on the device. Pages and fonts are held by a service worker, and a finish made offline is sent when the connection returns.
 - **Organiser tools.** Share message in five languages, WhatsApp share, a second message and preview card for the parts still open, QR poster, printable keepsake, notes from readers (shown only if the family approves them), release a part, invite another family member to help manage, close or delete the memorial.
@@ -50,9 +50,9 @@ Jariyah is built on what every school accepts, dua for the deceased, and leaves 
 - One optional, collapsed note shows a wording used by Shafi'i scholars who ask Allah for the like of the reward. **This Arabic wording should be checked by a scholar before launch.**
 - No fixed days by default. Reminders for day 7, 40, 100 and the anniversary are off unless the family turns them on, and the form says they are a custom, not a requirement.
 - No leaderboard and no list of who has not finished. Readers appear as "a reader"; the family sees a first name only when the reader allows it.
-- Only a signed-in family member creates a memorial. There is no cause-of-death field and no photo. Pages are unlisted and marked `noindex`, anyone can report one, and the organiser can close or delete it.
-- Completion is quiet: the mushaf is gold, the leaf catches the light once, and a closing dua is offered.
-- The artwork carries no people, no animals and no script. Calligraphy and Quran text are never generated: the only Arabic of the Quran on any screen is the text served by Quran Foundation.
+- Only someone signed in creates a memorial, with Quran ID or as a guest, so every page has a person who can close or delete it. Guest sign-in can be switched off with `GUEST_SIGN_IN=off`. There is no cause-of-death field and no photo. Pages are unlisted and marked `noindex`, anyone can report one, and the organiser can close or delete it.
+- Completion is quiet: every line of the mushaf is gold, the gold catches the light once, and a closing dua is offered.
+- The artwork carries no people, no animals and no script. Calligraphy and Quran text are never generated: the only Arabic of the Quran on any screen is the text served by Quran Foundation. The pages of the painted mushaf are blank, and the lines the app draws on them are plain strokes and rings, never letter shapes.
 - In Ramadan the app counts nights and nothing else. It does not say which night is Laylat al-Qadr, shows no hadith or dua text of its own, and has no countdown to iftar. Hijri dates are calculated, the form says so, and the family's own first day always stands.
 - A Ramadan khatam is still for someone who has died. The form asks for the same name and date of passing as any memorial.
 
@@ -74,11 +74,11 @@ All Quran text, translation, tafsir, recitation audio and mushaf fonts come from
 
 ## For judges
 
-Open the demo memorial and take any open part as a guest. No account is needed. To try the organiser side, sign in with a Quran ID and choose "Create a memorial".
+Open the demo memorial and take any open part as a guest. No account is needed. To try the organiser side, choose "Create a memorial" and continue as a guest, or sign in with a Quran ID.
 
 Ramadan 1448 begins around 8 February 2027, so a khatam created today shows the weeks before the month: a countdown, and nights to choose. To see the month in progress there is a second demo memorial, seeded as if its first day of fasting was eleven days ago, so it opens on night 12 and moves on a night each evening. That date is demo data written by the seed script. The app itself only accepts a first day within three days of a calculated Ramadan.
 
-Quran content is read with the production content client, so all thirty juz and the four dua verses are served. Sign-in runs against Quran ID's pre-live environment until the production user scopes are approved, so use a pre-live Quran ID account. If the app is ever pointed at pre-live for content too, only juz 1 and 2 open and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2.
+Quran content is read with the production content client, so all thirty juz and the four dua verses are served. Sign-in runs against Quran ID's pre-live environment until the production user scopes are approved, so use a pre-live Quran ID account for that path. Guest sign-in needs none. If the app is ever pointed at pre-live for content too, only juz 1 and 2 open and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2.
 
 ## Run it
 
@@ -95,7 +95,7 @@ pnpm db:seed ramadan soon       # a Ramadan khatam for the coming Ramadan, befor
 pnpm dev
 ```
 
-`.env.local` takes a Quran Foundation client for sign-in (`QF_AUTH_*`), optionally a second one for content (`QF_CLIENT_*`), a `SESSION_SECRET` and a `DATABASE_URL`. Register `http://localhost:3000/callback` as the redirect URI. Secrets stay in `.env.local`, which is not committed.
+`.env.local` takes a Quran Foundation client for sign-in (`QF_AUTH_*`), optionally a second one for content (`QF_CLIENT_*`), a `SESSION_SECRET` and a `DATABASE_URL`. `GUEST_SIGN_IN=off` removes the guest option. Register `http://localhost:3000/callback` as the redirect URI. Secrets stay in `.env.local`, which is not committed.
 
 Checks:
 
@@ -112,11 +112,12 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 
 - `src/app` has the pages and route handlers. `/m/[slug]` is the memorial, with `read/[part]`, `dua`, `share`, `manage`, `poster` and `keepsake` under it.
 - `src/lib/memorial.ts` holds every rule about claiming, finishing, releasing and expiring a part.
+- `src/components/living-mushaf.tsx` draws the khatam's lines over the painting in `public/art/mushaf.webp`. Where each line sits is worked out in `src/lib/mushaf-art.ts`, which the share images use too.
 - `src/lib/ramadan.ts` is the date arithmetic for Ramadan khatams: which night it is, which parts are tonight's, and the moon's phase. It has no side effects and runs on the server and in the browser.
 - `src/lib/qf` is the only code that talks to the Content and User APIs. `src/lib/sdk.ts` builds the `@quranjs/api` clients.
 - `src/lib/events.ts` listens on one Postgres channel per server instance and fans changes out to the pages over server-sent events.
 - `public/sw.js` is the service worker for offline reading. It is registered in production builds only.
-- `src/lib/session.ts` seals sessions into httpOnly cookies. Quran ID tokens never reach the browser or the database.
+- `src/lib/session.ts` seals sessions into httpOnly cookies. Quran ID tokens never reach the browser or the database. A guest session holds a random id and nothing else.
 - `src/messages` has one file per language. English fills any gap.
 - `db/migrations` is plain SQL.
 
@@ -128,6 +129,6 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 - Postgres with Drizzle ORM and `postgres`; `LISTEN/NOTIFY` for live updates.
 - iron-session for sealed cookies, `next/og` for share cards, `qrcode` for the poster.
 - IBM Plex Sans, IBM Plex Serif, IBM Plex Sans Arabic and Noto Naskh Arabic for the interface; QCF V2 page fonts from Quran Foundation for Quran text.
-- [Higgsfield](https://higgsfield.ai) made the artwork in `public/art`: the paper grain, the gold leaf, the illuminated medallion, divider and poster frame (GPT Image 2.6), and the short silent film of light through a lattice on the home page (Seedance 2.5, from a generated still). For Ramadan it also made the same room at night with its own short film, the painted lantern and the star field. Every image and the films' frames were checked by eye for figures and stray script before use. The films are skipped for readers who ask for reduced motion or data saving.
+- [Higgsfield](https://higgsfield.ai) made the artwork in `public/art`: the open mushaf with its blank illuminated pages, the paper grain, the gold leaf, the illuminated medallion, divider and poster frame (GPT Image 2.6), and the short silent film of light through a lattice on the home page (Seedance 2.5, from a generated still). For Ramadan it also made the same room at night with its own short film, the painted lantern and the star field. Every image and the films' frames were checked by eye for figures and stray script before use. The films are skipped for readers who ask for reduced motion or data saving.
 - Vitest, ESLint, and Playwright for checking screens during development.
 - The translations into Indonesian, Malay, Arabic and Urdu were drafted with Claude and need a native reader's review before launch.

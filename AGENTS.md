@@ -12,6 +12,7 @@ Keep changes small, explicit and easy to review.
 - Pages: `src/app/**/page.tsx`. Client components: `src/components`.
 - Claim rules: `src/lib/memorial.ts`. Database schema: `src/lib/db`, migrations in `db/migrations`.
 - Ramadan khatams: `src/lib/ramadan.ts` (pure date arithmetic, shared by server and browser).
+- The mushaf: `src/components/living-mushaf.tsx` draws over the painting `public/art/mushaf.webp`. Line positions come from `src/lib/mushaf-art.ts`, shared with the share images in `src/lib/og.tsx`.
 - Quran Foundation access: `src/lib/qf` and `src/lib/sdk.ts`.
 - Sessions: `src/lib/session.ts`. Environment: `src/lib/env.ts`.
 - Copy: `src/messages/*.json`, one file per language.
@@ -24,6 +25,7 @@ Keep changes small, explicit and easy to review.
 - No leaderboards, streaks or lists of who has not finished. Reader names never appear in public state.
 - No Quran text on share images.
 - Artwork in `public/art` is decoration: no people, no animals, no script. Never add generated calligraphy or generated Quran text, and look at every new image closely for stray letter-like marks before it ships.
+- The pages of the painted mushaf are blank. The lines drawn on them are plain strokes and rings that stand for text. Never shape them like letters, and never set Quran text on the drawing.
 - Motion is rare and slow, and every animation has a reduced-motion path. No confetti or celebration effects: completion is quiet.
 - A new string goes into every language file. `en.json` is the source.
 
@@ -49,6 +51,7 @@ Never expose these to browser code, logs, analytics or rendered HTML: client sec
 - Authorization Code with PKCE, with the `/callback` route doing the exchange.
 - `/api/auth/logout` ends the session at Quran ID as well as locally.
 - Session cookies stay `httpOnly`, same-site and server-owned.
+- A guest session (`POST /api/auth/guest`) has no Quran ID behind it: no tokens, and no User API call is ever made for it. Organiser rights hang on `viewer.account` (Quran ID or guest); `viewer.sub` is a Quran ID only and is what reading credit uses.
 - Every state-changing route checks the request's origin.
 
 ## Verification
