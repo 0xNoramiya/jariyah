@@ -141,7 +141,8 @@
     "notFoundTitle": "Halaman kenangan ini tidak ditemukan",
     "notFoundBody": "Tautannya mungkin salah ketik, atau keluarga telah menghapus halaman ini.",
     "sadaqah": "Bersedekah jariyah atas namanya",
-    "sadaqahHint": "Membuka kampanye keluarga di LaunchGood."
+    "sadaqahHint": "Membuka kampanye keluarga di LaunchGood.",
+    "readingNow": "{count, plural, one {# orang sedang membaca} other {# orang sedang membaca}}"
   },
   "claim": {
     "pick": "Pilih satu bagian",
@@ -302,7 +303,7 @@
     "statusHint": "Gambar mushaf sebagaimana adanya saat ini, seukuran status atau story. Tidak memuat teks Al-Qur'an.",
     "posterLine": "Pindai untuk memilih satu malam, atau berdoa",
     "cardLine": "Khatam sepanjang malam-malam Ramadhan",
-    "readingNow": "{count, plural, one {# orang sedang membaca} other {# orang sedang membaca}}",
-    "eveningOf": "mulai petang {date}"
+    "eveningOf": "mulai petang {date}",
+    "dayOf": "Hari ke-{n}"
   }
 }

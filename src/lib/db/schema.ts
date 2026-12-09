@@ -110,6 +110,8 @@ export const progress = pgTable(
     lastPage: integer("last_page"),
     activeSeconds: integer("active_seconds").notNull().default(0),
     creditedToQf: boolean("credited_to_qf").notNull().default(false),
+    /** When the reader's page last reported in; null once they have left it. */
+    seenAt: timestamptz("seen_at"),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.partId, table.readerId] }),

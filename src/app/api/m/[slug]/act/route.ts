@@ -81,6 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: { slug: s
         addSeconds: body.addSeconds,
         lastPage: body.lastPage,
         lastVerse: body.lastVerse,
+        leaving: body.leaving,
       });
       if (result.ok && viewer.sub && typeof body.lastVerse === "string" && body.syncSession === true) {
         await saveReadingSession(body.lastVerse);

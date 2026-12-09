@@ -23,6 +23,8 @@ interface Props {
   listenHref: string | null;
   /** Opens the full list of nights. */
   onChoose: () => void;
+  /** Asks to give back the visitor's own part, when it is one of tonight's. */
+  onGiveBack: () => void;
   onPick: (partNo: number) => void;
   parts: TonightPart[];
   readHref: (partNo: number) => string;
@@ -33,7 +35,17 @@ interface Props {
  * stands. Parts of earlier nights that are still open are offered beside it,
  * without a word about lateness.
  */
-export default function TonightCard({ also, alsoMore, eyebrow, listenHref, onChoose, onPick, parts, readHref }: Props) {
+export default function TonightCard({
+  also,
+  alsoMore,
+  eyebrow,
+  listenHref,
+  onChoose,
+  onGiveBack,
+  onPick,
+  parts,
+  readHref,
+}: Props) {
   const t = useTranslations();
 
   return (
@@ -54,9 +66,14 @@ export default function TonightCard({ also, alsoMore, eyebrow, listenHref, onCho
               </button>
             )}
             {part.state === "mine" && (
-              <Link className="btn-ink mt-3 w-full" href={readHref(part.no)}>
-                {t("memorial.continue")}
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Link className="btn-ink flex-1" href={readHref(part.no)}>
+                  {t("memorial.continue")}
+                </Link>
+                <button className="btn-quiet" onClick={onGiveBack} type="button">
+                  {t("memorial.giveBack")}
+                </button>
+              </div>
             )}
             {part.state === "taken" && (
               <p className="mt-2 flex items-center gap-2.5 text-sm text-sage">

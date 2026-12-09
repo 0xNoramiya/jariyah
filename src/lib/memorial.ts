@@ -11,6 +11,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_REMEMBRANCE_LENGTH,
+  READING_NOW_SECONDS,
   type Locale,
 } from "@/lib/constants";
 import { getDb, schema } from "@/lib/db";
@@ -226,9 +227,13 @@ export const getState = async (
       .from(parts)
       .where(eq(parts.khatamId, khatam.id))
       .orderBy(asc(parts.partNo)),
-    db.execute<{ duas: number; khatams_done: number; listens: number; readers: number }>(sql`
+    db.execute<{ duas: number; khatams_done: number; listens: number; readers: number; reading_now: number }>(sql`
       select
         (select count(*)::int from duas where memorial_id = ${memorial.id}) as duas,
+        (select count(*)::int
+           from progress g join parts p on p.id = g.part_id
+          where p.khatam_id = ${khatam.id} and p.status = 'claimed'
+            and g.seen_at > now() - make_interval(secs => ${READING_NOW_SECONDS})) as reading_now,
         (select count(*)::int from listens where memorial_id = ${memorial.id}) as listens,
         (select count(distinct p.reader_id)::int
            from parts p join khatams k on k.id = p.khatam_id
@@ -257,6 +262,7 @@ export const getState = async (
       listens: totals?.listens ?? 0,
       open: partRows.length - done - claimed,
       readers: totals?.readers ?? 0,
+      readingNow: totals?.reading_now ?? 0,
       total: partRows.length,
     },
     khatam: {
@@ -682,9 +688,14 @@ export interface ProgressInput {
   addSeconds?: unknown;
   lastPage?: unknown;
   lastVerse?: unknown;
+  /** The reader is closing the part: they are no longer counted as reading now. */
+  leaving?: unknown;
 }
 
-/** Saves where a reader stopped and how long they have actively read. */
+/**
+ * Saves where a reader stopped and how long they have actively read. Each save
+ * also marks the reader as present, which the memorial page shows as a count.
+ */
 export const saveProgress = async (
   memorial: Memorial,
   partNo: number,
@@ -704,20 +715,42 @@ export const saveProgress = async (
   const lastPage = Number.isInteger(input.lastPage) ? (input.lastPage as number) : null;
   const addSeconds = Math.min(Math.max(Math.trunc(Number(input.addSeconds)) || 0, 0), 180);
 
-  const saved = await getDb().execute<{ part_id: string }>(sql`
-    insert into progress (part_id, reader_id, last_verse, last_page, active_seconds)
-    select p.id, ${readerId}, ${lastVerse}, ${lastPage}, ${addSeconds}
-      from parts p
-     where p.khatam_id = ${khatam.id} and p.part_no = ${partNo}
-       and p.reader_id = ${readerId} and p.status = 'claimed'
-    on conflict (part_id, reader_id) do update
-       set last_verse = coalesce(excluded.last_verse, progress.last_verse),
-           last_page = coalesce(excluded.last_page, progress.last_page),
-           active_seconds = progress.active_seconds + excluded.active_seconds
-    returning part_id
+  const leaving = input.leaving === true;
+
+  // "before" reads the row as it stood, so the save can tell an arrival from a routine report.
+  const saved = await getDb().execute<{ part_id: string; was_present: boolean }>(sql`
+    with target as (
+      select p.id from parts p
+       where p.khatam_id = ${khatam.id} and p.part_no = ${partNo}
+         and p.reader_id = ${readerId} and p.status = 'claimed'
+    ), before as (
+      select g.seen_at from progress g join target t on t.id = g.part_id where g.reader_id = ${readerId}
+    ), saved as (
+      insert into progress (part_id, reader_id, last_verse, last_page, active_seconds, seen_at)
+      select t.id, ${readerId}, ${lastVerse}, ${lastPage}, ${addSeconds}, ${leaving ? sql`null` : sql`now()`}
+        from target t
+      on conflict (part_id, reader_id) do update
+         set last_verse = coalesce(excluded.last_verse, progress.last_verse),
+             last_page = coalesce(excluded.last_page, progress.last_page),
+             active_seconds = progress.active_seconds + excluded.active_seconds,
+             seen_at = excluded.seen_at
+      returning part_id
+    )
+    select s.part_id,
+           coalesce((select seen_at > now() - make_interval(secs => ${READING_NOW_SECONDS}) from before), false) as was_present
+      from saved s
   `);
 
-  return saved.length > 0 ? { ok: true } : { error: "not_yours", ok: false };
+  if (saved.length === 0) {
+    return { error: "not_yours", ok: false };
+  }
+
+  // Pages watching the memorial hear of an arrival or a departure, not of every report in between.
+  if (saved[0].was_present === leaving) {
+    await notifyMemorial(memorial.id);
+  }
+
+  return { ok: true };
 };
 
 export const getProgress = async (

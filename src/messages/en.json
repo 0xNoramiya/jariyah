@@ -141,7 +141,8 @@
     "notFoundTitle": "This memorial could not be found",
     "notFoundBody": "The link may be mistyped, or the family may have removed the page.",
     "sadaqah": "Give sadaqah jariyah in their name",
-    "sadaqahHint": "Opens the family's campaign on LaunchGood."
+    "sadaqahHint": "Opens the family's campaign on LaunchGood.",
+    "readingNow": "{count, plural, one {# person is reading now} other {# people are reading now}}"
   },
   "claim": {
     "pick": "Choose a part",
@@ -302,7 +303,7 @@
     "statusHint": "A picture of the mushaf as it stands, sized for a status or story. It carries no Quran text.",
     "posterLine": "Scan to take a night, or make dua",
     "cardLine": "A khatam over the nights of Ramadan",
-    "readingNow": "{count, plural, one {# person is reading now} other {# people are reading now}}",
-    "eveningOf": "from the evening of {date}"
+    "eveningOf": "from the evening of {date}",
+    "dayOf": "Day {n}"
   }
 }

@@ -31,6 +31,7 @@ import {
   nextAnniversary,
   releaseExpiredClaims,
   releasePart,
+  saveProgress,
   type Viewer,
 } from "@/lib/memorial";
 import { addDays, nightIsOverAt, ramadanAround } from "@/lib/ramadan";
@@ -122,6 +123,34 @@ describe.skipIf(!process.env.DATABASE_URL)("claims", () => {
     const state = await getState(memorial, guest());
     expect(state.parts.find((part) => part.no === 10)?.status).toBe("open");
     expect((await claimPart(memorial, 10, guest())).ok).toBe(true);
+  });
+
+  it("counts a reader as reading now while their page reports in, and says nothing of who", async () => {
+    const before = (await getState(memorial, guest())).counts.readingNow;
+    const held = await claimPart(memorial, 12, guest(), { displayName: "Maryam" });
+    expect(held.ok).toBe(true);
+    if (!held.ok) {
+      return;
+    }
+
+    const reader = await asReader(held.readerId);
+    expect((await saveProgress(memorial, 12, reader, { addSeconds: 30, lastPage: 222 })).ok).toBe(true);
+    const during = await getState(memorial, guest());
+    expect(during.counts.readingNow).toBe(before + 1);
+    expect(JSON.stringify(during)).not.toContain("Maryam");
+
+    // Closing the part ends it at once; so does a page that has stopped reporting.
+    expect((await saveProgress(memorial, 12, reader, { leaving: true })).ok).toBe(true);
+    expect((await getState(memorial, guest())).counts.readingNow).toBe(before);
+
+    await saveProgress(memorial, 12, reader, {});
+    await getDb().execute(sql`
+      update progress set seen_at = now() - interval '10 minutes' where reader_id = ${held.readerId}
+    `);
+    expect((await getState(memorial, guest())).counts.readingNow).toBe(before);
+
+    // Nobody but the holder can report in for a part.
+    expect(await saveProgress(memorial, 12, guest(), {})).toMatchObject({ error: "not_yours", ok: false });
   });
 
   it("never puts a reader's name in the public state", async () => {

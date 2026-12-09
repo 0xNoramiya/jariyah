@@ -26,6 +26,8 @@ export interface MemorialState {
     listens: number;
     open: number;
     readers: number;
+    /** Readers with their part open in the last few minutes. A number only, never who. */
+    readingNow: number;
     total: number;
   };
   khatam: {

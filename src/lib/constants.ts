@@ -58,6 +58,9 @@ export const PRELIVE_DUA_VERSE_KEYS = ["2:201", "2:286"] as const;
 export const RAMADAN_VERSE_KEYS = ["2:185", "2:186"] as const;
 export const LAST_TEN_VERSE_KEYS = ["97:1", "97:2", "97:3", "97:4", "97:5"] as const;
 
+/** A reader's page reports in every minute; after this long without a report they are no longer "reading now". */
+export const READING_NOW_SECONDS = 150;
+
 export const CLAIM_HOUR_CHOICES = [24, 72, 168] as const;
 export const DEFAULT_CLAIM_HOURS = 72;
 export const MAX_NAME_LENGTH = 80;

@@ -141,7 +141,8 @@
     "notFoundTitle": "Halaman kenangan ini tidak dijumpai",
     "notFoundBody": "Pautan mungkin tersalah taip, atau keluarga telah memadamkan halaman ini.",
     "sadaqah": "Bersedekah jariah atas nama arwah",
-    "sadaqahHint": "Membuka kempen keluarga di LaunchGood."
+    "sadaqahHint": "Membuka kempen keluarga di LaunchGood.",
+    "readingNow": "{count, plural, one {# orang sedang membaca} other {# orang sedang membaca}}"
   },
   "claim": {
     "pick": "Pilih satu bahagian",
@@ -302,7 +303,7 @@
     "statusHint": "Gambar mushaf seperti keadaannya sekarang, bersaiz status atau story. Tiada teks al-Quran padanya.",
     "posterLine": "Imbas untuk memilih satu malam, atau berdoa",
     "cardLine": "Khatam sepanjang malam-malam Ramadan",
-    "readingNow": "{count, plural, one {# orang sedang membaca} other {# orang sedang membaca}}",
-    "eveningOf": "bermula petang {date}"
+    "eveningOf": "bermula petang {date}",
+    "dayOf": "Hari ke-{n}"
   }
 }

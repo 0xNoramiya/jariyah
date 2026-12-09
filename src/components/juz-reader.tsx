@@ -148,7 +148,7 @@ export default function JuzReader(props: Props) {
   }, []);
 
   const save = useCallback(
-    (atPage: number, lastVerse: string | null) => {
+    (atPage: number, lastVerse: string | null, leaving = false) => {
       if (mode !== "read") {
         return Promise.resolve();
       }
@@ -160,6 +160,8 @@ export default function JuzReader(props: Props) {
         addSeconds,
         lastPage: atPage,
         lastVerse,
+        // A page put away is not being read: the memorial stops counting this reader until they return.
+        leaving,
         partNo,
         syncSession: signedIn,
       });
@@ -174,17 +176,32 @@ export default function JuzReader(props: Props) {
     }
   }, [firstKey, page, save]);
 
+  // Closing the part ends "reading now" for this reader at once, instead of leaving it to time out.
+  // A finished part needs no such word: it is no longer being read by anyone.
+  const finished = useRef(false);
   useEffect(() => {
-    const beat = setInterval(() => save(page, null), 60_000);
-    const onHide = () => {
-      if (document.visibilityState === "hidden") {
-        save(page, null);
+    if (mode !== "read") {
+      return;
+    }
+
+    return () => {
+      if (!finished.current) {
+        act(slug, { action: "progress", addSeconds: 0, leaving: true, partNo });
       }
     };
-    document.addEventListener("visibilitychange", onHide);
+  }, [mode, partNo, slug]);
+
+  useEffect(() => {
+    const beat = setInterval(() => save(page, null), 60_000);
+    // Saved when the page is put away, and again when the reader comes back to it.
+    const onVisibility = () => save(page, null, document.visibilityState === "hidden");
+    const onLeave = () => save(page, null, true);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onLeave);
     return () => {
       clearInterval(beat);
-      document.removeEventListener("visibilitychange", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onLeave);
     };
   }, [page, save]);
 
@@ -355,6 +372,7 @@ export default function JuzReader(props: Props) {
     });
 
     if (result.ok) {
+      finished.current = true;
       localStorage.removeItem(pendingKey);
       router.push(`/m/${slug}/dua?finished=${partNo}${result.credited ? "&credited=1" : ""}`);
     } else if (result.error === "network") {

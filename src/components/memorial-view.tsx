@@ -332,6 +332,14 @@ export default function MemorialView({ chapters, initial, now: serverNow, transl
           </span>
         </p>
 
+        {state.counts.readingNow > 0 && (
+          <p className="mt-1.5 flex animate-fade items-center justify-center gap-2 text-[0.85rem] text-ink/70">
+            {/* A small light, as of a lamp left on for someone reading. */}
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold shadow-[0_0_0_3px_rgb(var(--gold)/0.18),0_0_10px_2px_rgb(var(--gold)/0.45)]" />
+            {t("memorial.readingNow", { count: state.counts.readingNow })}
+          </p>
+        )}
+
         <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.78rem] text-ink/65">
           <li className="flex items-center gap-1.5">
             <span aria-hidden className="h-2.5 w-5 rounded-[3px] border border-ink/25" />
@@ -398,7 +406,8 @@ export default function MemorialView({ chapters, initial, now: serverNow, transl
         </section>
       )}
 
-      {mine && isOpen && (
+      {/* A part that is tonight's is shown in tonight's card instead, with the same two choices. */}
+      {mine && isOpen && !tonightNos.includes(mine.no) && (
         <section className="card mt-8 animate-fade px-5 py-5">
           <p className="font-serif text-lg">{t("memorial.yourPart", { part: partName(mine.no) })}</p>
           <p className="mt-0.5 text-sm text-ink/65">
@@ -440,12 +449,17 @@ export default function MemorialView({ chapters, initial, now: serverNow, transl
           <TonightCard
             also={earlierOpen.slice(0, ALSO_SHOWN).map((part) => ({ label: partName(part.no), no: part.no }))}
             alsoMore={Math.max(earlierOpen.length - ALSO_SHOWN, 0)}
-            eyebrow={`${t(tonight.isNight ? "ramadan.tonight" : "ramadan.today")} · ${nightName(tonight.night)}`}
+            eyebrow={
+              tonight.isNight
+                ? `${t("ramadan.tonight")} · ${nightName(tonight.night)}`
+                : `${t("ramadan.today")} · ${t("ramadan.dayOf", { n: format.number(tonight.night) })}`
+            }
             listenHref={`/m/${state.slug}/read/${tonightParts[0].no}?mode=listen`}
             onChoose={() => {
               setMessage(null);
               setSheet("pick");
             }}
+            onGiveBack={() => setAsking("giveBack")}
             onPick={pick}
             parts={tonightParts}
             readHref={(no) => `/m/${state.slug}/read/${no}`}
