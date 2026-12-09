@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Quiet paper and ink. Gold leaf is kept for finished parts only. */
+:root {
+  --paper: 247 243 234;
+  --leaf: 252 250 244;
+  --ink: 31 42 46;
+  --gold: 176 141 87;
+  --sage: 84 110 93;
+  --gold-ink: 120 92 46;
+  --rule: 221 212 194;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: 20 25 27;
+    --leaf: 28 35 38;
+    --ink: 232 226 212;
+    --gold: 198 164 108;
+    --sage: 142 168 150;
+    --gold-ink: 198 164 108;
+    --rule: 52 62 66;
+    color-scheme: dark;
+  }
+}
+
+/* Large text mode: bigger type and firmer contrast, chosen by the reader. */
+:root[data-large="true"] {
+  font-size: 118.75%;
+  --rule: 150 140 120;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-large="true"] {
+    --rule: 110 122 126;
+  }
+}
+
+/* Fallback for Quran text until a page's own QCF font has loaded. Served by Quran Foundation. */
+@font-face {
+  font-family: "UthmanicHafs";
+  src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2")
+    format("woff2");
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+    font-synthesis: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--sage));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: rgb(var(--gold) / 0.28);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[3rem] select-none items-center justify-center gap-2 rounded-full px-6 text-[0.95rem] font-medium transition-[background-color,border-color,transform,opacity] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-ink {
+    @apply btn bg-ink text-paper hover:bg-ink/90;
+  }
+
+  .btn-line {
+    @apply btn border border-ink/25 text-ink hover:border-ink/50;
+  }
+
+  .btn-quiet {
+    @apply btn px-3 text-sage underline-offset-4 hover:underline;
+  }
+
+  .field {
+    @apply block min-h-[3rem] w-full rounded-xl border border-rule bg-leaf px-4 text-base text-ink placeholder:text-ink/50 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/25;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink/80;
+  }
+
+  .hint {
+    @apply mt-1.5 text-[0.8rem] leading-snug text-ink/65;
+  }
+
+  .card {
+    @apply rounded-2xl border border-rule bg-leaf;
+  }
+
+  .eyebrow {
+    @apply text-[0.72rem] font-medium uppercase tracking-[0.16em] text-ink/65;
+  }
+
+  [dir="rtl"] .eyebrow {
+    letter-spacing: 0;
+    font-size: 0.8rem;
+  }
+}
+
+/* Mushaf text: the brightest thing on the screen. */
+.quran {
+  font-family: "UthmanicHafs", var(--font-naskh), serif;
+  direction: rtl;
+  font-feature-settings: normal;
+  font-kerning: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
