@@ -132,13 +132,15 @@ export default function MushafPage({
           if (slot.kind === "header") {
             const name = chapters[slot.chapter]?.arabic;
             return (
-              <div
-                className="my-[0.18em] flex h-[1.46em] items-center justify-center rounded-md border border-gold/60 bg-gold/[0.07]"
-                key={slot.n}
-              >
-                <span className="font-naskh text-[0.5em] leading-none text-ink/85" style={{ fontFamily: "var(--font-naskh)" }}>
-                  {name ? `سورة ${name}` : surahLabel(slot.chapter)}
-                </span>
+              <div className="gold-leaf my-[0.18em] flex h-[1.46em] rounded-[0.2em] p-[1.5px]" key={slot.n}>
+                <div className="relative flex flex-1 items-center justify-center rounded-[0.16em] bg-leaf">
+                  <span aria-hidden className="absolute inset-[2.5px] rounded-[0.12em] border border-gold/50" />
+                  <span aria-hidden className="gold-leaf star-8 absolute start-[0.45em] h-[0.52em] w-[0.52em]" />
+                  <span aria-hidden className="gold-leaf star-8 absolute end-[0.45em] h-[0.52em] w-[0.52em]" />
+                  <span className="font-naskh text-[0.5em] leading-none text-ink/85" style={{ fontFamily: "var(--font-naskh)" }}>
+                    {name ? `سورة ${name}` : surahLabel(slot.chapter)}
+                  </span>
+                </div>
               </div>
             );
           }

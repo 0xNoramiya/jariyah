@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import LivingMushaf, { type MushafPart } from "@/components/living-mushaf";
+import { Divider, Shamsa } from "@/components/ornament";
 import Sheet from "@/components/sheet";
 import { act, useMemorialState, useTimeZone } from "@/lib/client";
 import { localeOf } from "@/lib/constants";
@@ -193,6 +194,7 @@ export default function MemorialView({ chapters, initial }: Props) {
             {state.remembrance}
           </p>
         )}
+        <Divider className="mt-6" />
       </header>
 
       <section className="mt-8 animate-rise [animation-delay:120ms]">
@@ -200,6 +202,7 @@ export default function MemorialView({ chapters, initial }: Props) {
           <p className="eyebrow mb-2 text-center">{t("memorial.round", { n: format.number(state.khatam.round) })}</p>
         )}
         <LivingMushaf
+          complete={complete}
           label={t("memorial.mushafLabel", {
             claimed: state.counts.claimed,
             done: state.counts.done,
@@ -248,7 +251,7 @@ export default function MemorialView({ chapters, initial }: Props) {
             {t("memorial.legendClaimed")}
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-2.5 w-5 rounded-[3px] bg-gold" />
+            <span aria-hidden className="gold-leaf h-2.5 w-5 rounded-[3px]" />
             {t("memorial.legendDone")}
           </li>
         </ul>
@@ -259,7 +262,8 @@ export default function MemorialView({ chapters, initial }: Props) {
       )}
 
       {complete && state.status !== "closed" && (
-        <section className="card mt-8 animate-fade px-6 py-7 text-center">
+        <section className="card mt-20 animate-fade px-6 pb-7 text-center">
+          <Shamsa className="mx-auto -mt-14 mb-4 animate-settle [animation-delay:200ms]" size={112} />
           <h2 className="font-serif text-xl">{t("done.title", { name: state.nameLatin })}</h2>
           {state.khatam.completedAt && (
             <p className="mt-2 text-sm text-ink/65">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { Divider, Shamsa } from "@/components/ornament";
 import QuranWords from "@/components/quran-words";
 import { act } from "@/lib/client";
 import { MAX_NOTE_LENGTH } from "@/lib/constants";
@@ -88,6 +89,7 @@ export default function DuaScreen({ chapters, closed, credited, duas, finishedLa
         <h1 className="font-serif text-[1.85rem] leading-tight">{t("dua.title", { name })}</h1>
         <p className="mt-2 text-ink/65">{t("dua.lead")}</p>
         {credited && <p className="mt-3 text-[0.82rem] text-sage">{t("dua.credited")}</p>}
+        <Divider className="mt-6" />
       </header>
 
       <audio onEnded={() => setPlayingKey(null)} preload="none" ref={audio} />
@@ -132,9 +134,10 @@ export default function DuaScreen({ chapters, closed, credited, duas, finishedLa
       {!closed && (
         <section className="mt-8 text-center">
           {made ? (
-            <p aria-live="polite" className="animate-fade font-serif text-lg text-ink/85">
-              {t("dua.thanks")}
-            </p>
+            <div aria-live="polite">
+              <Shamsa className="mx-auto mb-4 animate-settle" size={88} />
+              <p className="animate-fade font-serif text-lg text-ink/85 [animation-delay:250ms]">{t("dua.thanks")}</p>
+            </div>
           ) : (
             <button className="btn-ink w-full" disabled={busy} onClick={makeDua} type="button">
               {t("dua.made")}

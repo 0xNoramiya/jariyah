@@ -190,11 +190,18 @@ export default function JuzReader(props: Props) {
 
   // ---- Turning pages ----
 
+  // Which way the last page turn went, so the new page arrives from that side.
+  const shownPage = useRef(page);
+  shownPage.current = page;
+  const turn = useRef<"next" | "prev">("next");
+
   const go = useCallback(
     (next: number, keepPlaying = false) => {
       if (next < pageFrom || next > pageTo) {
         return;
       }
+
+      turn.current = next >= shownPage.current ? "next" : "prev";
 
       continueOnLoad.current = keepPlaying;
       if (!keepPlaying) {
@@ -464,7 +471,7 @@ export default function JuzReader(props: Props) {
         )}
 
         {data && view === "mushaf" && (
-          <div className="animate-fade" key={page}>
+          <div className={turn.current === "next" ? "animate-turn-next" : "animate-turn-prev"} key={page}>
             <div className="card px-3 py-4 sm:px-5">
               <MushafPage
                 basmalah={props.basmalah}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 import LivingMushaf from "@/components/living-mushaf";
+import { Divider, Shamsa } from "@/components/ornament";
 import PrintButton from "@/components/print-button";
 import { localeOf } from "@/lib/constants";
 import { formatGregorian, formatHijri } from "@/lib/dates";
@@ -37,6 +38,7 @@ export default async function KeepsakePage({ params }: { params: { slug: string 
         <PrintButton label={t("app.print")} />
       </div>
 
+      <Shamsa className="mx-auto mb-6" size={104} />
       <h1 className="font-serif text-4xl leading-tight">{memorial.nameLatin}</h1>
       {memorial.nameArabic && (
         <p className="mt-3 font-naskh text-3xl leading-relaxed" dir="rtl" lang="ar">
@@ -48,7 +50,9 @@ export default async function KeepsakePage({ params }: { params: { slug: string 
       </p>
       {memorial.remembrance && <p className="mx-auto mt-4 max-w-[30ch] font-serif text-lg italic">{memorial.remembrance}</p>}
 
-      <div className="mx-auto mt-10 max-w-md">
+      <Divider className="mt-8" />
+
+      <div className="mx-auto mt-8 max-w-md">
         <LivingMushaf
           label={t("memorial.mushafLabel", {
             claimed: state.counts.claimed,
