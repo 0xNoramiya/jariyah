@@ -7,25 +7,37 @@ import { useEffect, useState } from "react";
 
 import ConfirmSheet from "@/components/confirm-sheet";
 import LivingMushaf, { type MushafPart } from "@/components/living-mushaf";
+import NightHeader from "@/components/night-header";
 import { Divider, Shamsa } from "@/components/ornament";
+import RamadanVerses from "@/components/ramadan-verses";
 import Sheet from "@/components/sheet";
-import { act, useMemorialState, useTimeZone } from "@/lib/client";
+import TonightCard, { type TonightPart } from "@/components/tonight-card";
+import { act, useMemorialState, useNow, useTimeZone } from "@/lib/client";
 import { localeOf } from "@/lib/constants";
-import { formatDateTime, formatGregorian, formatHijri } from "@/lib/dates";
+import { formatDateTime, formatDay, formatGregorian, formatHijri } from "@/lib/dates";
 import type { MemorialState, StatePart } from "@/lib/memorial-types";
 import { chapterOf } from "@/lib/qf/structure";
 import type { ChapterName } from "@/lib/qf/types";
+import { eveningOfNight, hijriOf, momentOf, nightIsOverAt, nightOfPart, partsOfNight } from "@/lib/ramadan";
 
 interface Props {
   chapters: Record<number, ChapterName>;
   initial: MemorialState;
+  /** The server's clock at render, so the first paint agrees on both sides. */
+  now: string;
+  /** The translation this visitor reads, for the verses of Ramadan. */
+  translationId: number | null;
 }
 
-export default function MemorialView({ chapters, initial }: Props) {
+// Earlier nights' open parts shown beside tonight's; the rest are behind "and more".
+const ALSO_SHOWN = 4;
+
+export default function MemorialView({ chapters, initial, now: serverNow, translationId }: Props) {
   const t = useTranslations();
   const locale = localeOf(useLocale());
   const format = useFormatter();
   const timeZone = useTimeZone();
+  const now = useNow(serverNow);
   const router = useRouter();
   const search = useSearchParams();
   const { refresh, state } = useMemorialState(initial);
@@ -38,6 +50,7 @@ export default function MemorialView({ chapters, initial }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [reported, setReported] = useState(false);
   const [asking, setAsking] = useState<"giveBack" | "report" | null>(null);
+  const [versesOpen, setVersesOpen] = useState(false);
 
   const unit = state.khatam.unit;
   const partName = (no: number) => t(`units.${unit}`, { n: format.number(no) });
@@ -45,6 +58,16 @@ export default function MemorialView({ chapters, initial }: Props) {
   const openParts = state.parts.filter((part) => part.status === "open");
   const isOpen = state.status === "open";
   const complete = state.status === "complete" || Boolean(state.khatam.completedAt);
+
+  // A Ramadan khatam: where tonight falls in the month, and which parts are tonight's.
+  // Parts keep to their nights for the first khatam only; a later one is read freely.
+  const plan = state.ramadan;
+  const moment = plan ? momentOf(plan, now, timeZone) : null;
+  const nightly = plan && moment && moment.phase !== "after" && state.khatam.round === 1 ? plan : null;
+  const tonight = moment?.phase === "during" ? moment : null;
+  const nightOf = (partNo: number) => (nightly ? nightOfPart(partNo, nightly.nights, unit) : 0);
+  const nightName = (n: number) => t("ramadan.nightOf", { n: format.number(n) });
+  const tonightNos = nightly && tonight ? partsOfNight(tonight.night, nightly.nights, unit) : [];
 
   // Coming back from Quran ID sign-in with a part in mind reopens its sheet.
   useEffect(() => {
@@ -59,7 +82,10 @@ export default function MemorialView({ chapters, initial }: Props) {
 
   const surahName = (verseKey: string) => {
     const id = chapterOf(verseKey);
-    return chapters[id]?.simple || t("units.surah", { n: format.number(id) });
+    const chapter = chapters[id];
+    // Arabic-script pages take the surah's Arabic name from the same API response.
+    const own = locale === "ar" || locale === "ur" ? chapter?.arabic : null;
+    return own || chapter?.simple || t("units.surah", { n: format.number(id) });
   };
 
   const rangeOf = (part: StatePart) => {
@@ -157,45 +183,110 @@ export default function MemorialView({ chapters, initial }: Props) {
     status: part.status,
   }));
 
+  // A part taken ahead of its night waits for that night; otherwise the usual hold applies.
+  const waitsForNight = (partNo: number) =>
+    nightly !== null &&
+    nightIsOverAt(nightly.firstFast, nightOf(partNo)).getTime() > now.getTime() + state.khatam.claimHours * 3_600_000;
+
+  const tonightParts: TonightPart[] = tonightNos.flatMap((no) => {
+    const part = state.parts.find((item) => item.no === no);
+    if (!part) {
+      return [];
+    }
+
+    return [
+      {
+        label: partName(no),
+        no,
+        range: rangeOf(part),
+        state: part.status === "done" ? "done" : part.status === "open" ? "open" : part.mine ? "mine" : "taken",
+      },
+    ];
+  });
+  const earlierOpen = tonightNos.length > 0 ? openParts.filter((part) => part.no < tonightNos[0]) : [];
+  const completedNight =
+    plan && state.khatam.completedAt && state.khatam.round === 1
+      ? momentOf(plan, new Date(state.khatam.completedAt), timeZone)
+      : null;
+
+  const nav = (
+    <div className="no-print flex items-center justify-between text-sm">
+      <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
+        {t("app.name")}
+      </Link>
+      <div className="flex items-center gap-1">
+        {state.viewer.isOrganiser && (
+          <Link className="btn-quiet min-h-[2.75rem]" href={`/m/${state.slug}/manage`}>
+            {t("memorial.manage")}
+          </Link>
+        )}
+        <Link className="btn-quiet min-h-[2.75rem]" href={`/m/${state.slug}/share`}>
+          {t("memorial.share")}
+        </Link>
+      </div>
+    </div>
+  );
+
+  const who = (
+    <>
+      <h1 className="font-serif text-[2rem] leading-[1.15] sm:text-[2.4rem]">{state.nameLatin}</h1>
+      {state.nameArabic && (
+        <p className="mt-2 font-naskh text-2xl leading-relaxed text-ink/85" dir="rtl" lang="ar">
+          {state.nameArabic}
+        </p>
+      )}
+      <p className="mt-3 text-sm text-ink/65">
+        {t("memorial.passed", { date: formatGregorian(state.passedOn, locale) })}
+        <span aria-hidden className="mx-2 text-ink/25">
+          ·
+        </span>
+        {formatHijri(state.passedOn, locale)}
+      </p>
+      {state.remembrance && (
+        <p className="mx-auto mt-4 max-w-[28ch] font-serif text-lg italic leading-snug text-ink/80">{state.remembrance}</p>
+      )}
+    </>
+  );
+
   return (
     <main className="mx-auto w-full max-w-page px-5 pb-4 pt-5">
-      <div className="no-print mb-8 flex items-center justify-between text-sm">
-        <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
-          {t("app.name")}
-        </Link>
-        <div className="flex items-center gap-1">
-          {state.viewer.isOrganiser && (
-            <Link className="btn-quiet min-h-[2.75rem]" href={`/m/${state.slug}/manage`}>
-              {t("memorial.manage")}
-            </Link>
-          )}
-          <Link className="btn-quiet min-h-[2.75rem]" href={`/m/${state.slug}/share`}>
-            {t("memorial.share")}
-          </Link>
-        </div>
-      </div>
-
-      <header className="animate-rise text-center">
-        <h1 className="font-serif text-[2rem] leading-[1.15] sm:text-[2.4rem]">{state.nameLatin}</h1>
-        {state.nameArabic && (
-          <p className="mt-2 font-naskh text-2xl leading-relaxed text-ink/85" dir="rtl" lang="ar">
-            {state.nameArabic}
-          </p>
-        )}
-        <p className="mt-3 text-sm text-ink/65">
-          {t("memorial.passed", { date: formatGregorian(state.passedOn, locale) })}
-          <span aria-hidden className="mx-2 text-ink/25">
-            ·
-          </span>
-          {formatHijri(state.passedOn, locale)}
-        </p>
-        {state.remembrance && (
-          <p className="mx-auto mt-4 max-w-[28ch] font-serif text-lg italic leading-snug text-ink/80">
-            {state.remembrance}
-          </p>
-        )}
-        <Divider className="mt-6" />
-      </header>
+      {plan && moment && moment.phase !== "after" ? (
+        <NightHeader
+          label={
+            moment.phase === "before"
+              ? t("ramadan.label", { year: plan.hijriYear })
+              : t(moment.isNight ? "ramadan.night" : "ramadan.day", { n: format.number(moment.night), year: plan.hijriYear })
+          }
+          // Before the month, the moon is tonight's own; within it, the night's number is its age.
+          moonNight={moment.phase === "before" ? hijriOf(now.toISOString().slice(0, 10)).day : moment.night}
+          nav={nav}
+          note={
+            moment.phase === "before"
+              ? t("ramadan.before", { days: moment.daysUntil })
+              : moment.lastTen
+                ? t("ramadan.lastTen")
+                : null
+          }
+        >
+          <div className="mt-5">{who}</div>
+          <button
+            className="no-print mt-4 min-h-[2.75rem] text-[0.88rem] text-sage underline decoration-sage/40 underline-offset-4"
+            onClick={() => setVersesOpen(true)}
+            type="button"
+          >
+            {t("ramadan.verses")}
+          </button>
+        </NightHeader>
+      ) : (
+        <>
+          <div className="mb-8">{nav}</div>
+          <header className="animate-rise text-center">
+            {who}
+            {plan && <p className="mx-auto mt-4 max-w-[36ch] text-sm leading-relaxed text-ink/65">{t("ramadan.after", { year: plan.hijriYear })}</p>}
+            <Divider className="mt-6" />
+          </header>
+        </>
+      )}
 
       <section className="mt-8 animate-rise [animation-delay:120ms]">
         {state.khatam.round > 1 && (
@@ -211,8 +302,8 @@ export default function MemorialView({ chapters, initial }: Props) {
           })}
           numeral={(n) => format.number(n)}
           onPick={isOpen ? pick : undefined}
-          partLabel={(part) =>
-            t(
+          partLabel={(part) => {
+            const label = t(
               part.mine
                 ? "memorial.partMine"
                 : part.status === "done"
@@ -221,9 +312,11 @@ export default function MemorialView({ chapters, initial }: Props) {
                     ? "memorial.partClaimed"
                     : "memorial.partOpen",
               { part: partName(part.no) },
-            )
-          }
+            );
+            return tonightNos.includes(part.no) ? `${t("ramadan.tonight")}: ${label}` : label;
+          }}
           parts={mushafParts}
+          tonight={tonightNos}
           unit={unit}
         />
 
@@ -239,7 +332,7 @@ export default function MemorialView({ chapters, initial }: Props) {
           </span>
         </p>
 
-        <ul className="mt-3 flex justify-center gap-5 text-[0.78rem] text-ink/65">
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.78rem] text-ink/65">
           <li className="flex items-center gap-1.5">
             <span aria-hidden className="h-2.5 w-5 rounded-[3px] border border-ink/25" />
             {t("memorial.legendOpen")}
@@ -254,6 +347,14 @@ export default function MemorialView({ chapters, initial }: Props) {
             <span aria-hidden className="gold-leaf h-2.5 w-5 rounded-[3px]" />
             {t("memorial.legendDone")}
           </li>
+          {tonight && tonightNos.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <svg aria-hidden className="text-gold" height="11" viewBox="-4.5 -4.5 9 9" width="11">
+                <path d="M1.2 -3.4A3.6 3.6 0 1 0 1.2 3.4A3.5 3.5 0 0 1 1.2 -3.4Z" fill="currentColor" transform="rotate(-24)" />
+              </svg>
+              {t(tonight.isNight ? "ramadan.tonight" : "ramadan.today")}
+            </li>
+          )}
         </ul>
       </section>
 
@@ -267,11 +368,17 @@ export default function MemorialView({ chapters, initial }: Props) {
           <h2 className="font-serif text-xl">{t("done.title", { name: state.nameLatin })}</h2>
           {state.khatam.completedAt && (
             <p className="mt-2 text-sm text-ink/65">
-              {t("memorial.completeOn", { date: formatGregorian(state.khatam.completedAt, locale) })}
-              <span aria-hidden className="mx-2 text-ink/25">
-                ·
-              </span>
-              {formatHijri(state.khatam.completedAt, locale)}
+              {plan && completedNight?.phase === "during" ? (
+                t("ramadan.completedNight", { n: format.number(completedNight.night), year: plan.hijriYear })
+              ) : (
+                <>
+                  {t("memorial.completeOn", { date: formatGregorian(state.khatam.completedAt, locale) })}
+                  <span aria-hidden className="mx-2 text-ink/25">
+                    ·
+                  </span>
+                  {formatHijri(state.khatam.completedAt, locale)}
+                </>
+              )}
             </p>
           )}
           <p className="mt-1 text-sm text-ink/65">{t("memorial.readers", { count: state.counts.readers })}</p>
@@ -296,6 +403,14 @@ export default function MemorialView({ chapters, initial }: Props) {
           <p className="font-serif text-lg">{t("memorial.yourPart", { part: partName(mine.no) })}</p>
           <p className="mt-0.5 text-sm text-ink/65">
             {rangeOf(mine)}
+            {nightly && (
+              <>
+                <span aria-hidden className="mx-2 text-ink/25">
+                  ·
+                </span>
+                {nightName(nightOf(mine.no))}
+              </>
+            )}
             {mine.expiresAt && (
               <>
                 <span aria-hidden className="mx-2 text-ink/25">
@@ -316,9 +431,32 @@ export default function MemorialView({ chapters, initial }: Props) {
         </section>
       )}
 
+      {isOpen && !complete && nightly && moment?.phase === "before" && !mine && openParts.length > 0 && (
+        <p className="mx-auto mt-8 max-w-[38ch] text-center leading-relaxed text-ink/75">{t("ramadan.beforeBody")}</p>
+      )}
+
+      {isOpen && !complete && nightly && tonight && tonightParts.length > 0 && (
+        <div className="no-print mt-8">
+          <TonightCard
+            also={earlierOpen.slice(0, ALSO_SHOWN).map((part) => ({ label: partName(part.no), no: part.no }))}
+            alsoMore={Math.max(earlierOpen.length - ALSO_SHOWN, 0)}
+            eyebrow={`${t(tonight.isNight ? "ramadan.tonight" : "ramadan.today")} · ${nightName(tonight.night)}`}
+            listenHref={`/m/${state.slug}/read/${tonightParts[0].no}?mode=listen`}
+            onChoose={() => {
+              setMessage(null);
+              setSheet("pick");
+            }}
+            onPick={pick}
+            parts={tonightParts}
+            readHref={(no) => `/m/${state.slug}/read/${no}`}
+          />
+        </div>
+      )}
+
       {isOpen && !complete && (
-        <section className="no-print mt-8 flex flex-col gap-3">
-          {!mine &&
+        <section className={`no-print flex flex-col gap-3 ${nightly && tonight ? "mt-4" : "mt-8"}`}>
+          {!(nightly && tonight) &&
+            !mine &&
             (openParts.length > 0 ? (
               <button
                 className="btn-ink"
@@ -328,20 +466,25 @@ export default function MemorialView({ chapters, initial }: Props) {
                 }}
                 type="button"
               >
-                {t("memorial.readPart")}
+                {nightly ? t("ramadan.chooseNight") : t("memorial.readPart")}
               </button>
             ) : (
               <p className="text-center text-sm text-ink/65">{t("memorial.allTaken")}</p>
             ))}
-          <Link className={mine || openParts.length === 0 ? "btn-ink" : "btn-line"} href={`/m/${state.slug}/dua`}>
+          <Link
+            className={!(nightly && tonight) && (mine || openParts.length === 0) ? "btn-ink" : "btn-line"}
+            href={`/m/${state.slug}/dua`}
+          >
             {t("memorial.makeDua")}
           </Link>
-          <Link
-            className="mt-1 self-center text-[0.9rem] text-sage underline decoration-sage/30 underline-offset-4"
-            href={`/m/${state.slug}/read/${(mine ?? openParts[0] ?? state.parts[0]).no}?mode=listen`}
-          >
-            {t("reader.listenMode")}
-          </Link>
+          {!(nightly && tonight) && (
+            <Link
+              className="mt-1 self-center text-[0.9rem] text-sage underline decoration-sage/30 underline-offset-4"
+              href={`/m/${state.slug}/read/${(mine ?? openParts[0] ?? state.parts[0]).no}?mode=listen`}
+            >
+              {t("reader.listenMode")}
+            </Link>
+          )}
         </section>
       )}
 
@@ -398,7 +541,9 @@ export default function MemorialView({ chapters, initial }: Props) {
         closeLabel={t("app.close")}
         onClose={() => setSheet("closed")}
         open={sheet !== "closed"}
-        title={sheet === "form" && chosen ? t("claim.title", { part: partName(chosen) }) : t("claim.pick")}
+        title={
+          sheet === "form" && chosen ? t("claim.title", { part: partName(chosen) }) : nightly ? t("ramadan.chooseNight") : t("claim.pick")
+        }
       >
         {message && (
           <p className="mb-4 rounded-xl border border-rule bg-leaf px-4 py-3 text-sm" role="status">
@@ -406,20 +551,38 @@ export default function MemorialView({ chapters, initial }: Props) {
           </p>
         )}
 
+        {sheet === "pick" && nightly && <p className="-mt-2 mb-4 text-sm leading-relaxed text-ink/65">{t("ramadan.pickHint")}</p>}
+
         {sheet === "pick" && (
           <ul className="grid grid-cols-1 gap-2">
-            {openParts.map((part) => (
-              <li key={part.no}>
-                <button
-                  className="flex min-h-[3.25rem] w-full items-center justify-between gap-3 rounded-xl border border-rule bg-leaf px-4 text-start hover:border-sage"
-                  onClick={() => pick(part.no)}
-                  type="button"
-                >
-                  <span className="font-medium">{partName(part.no)}</span>
-                  <span className="truncate text-sm text-ink/65">{rangeOf(part)}</span>
-                </button>
-              </li>
-            ))}
+            {openParts.map((part) => {
+              const night = nightOf(part.no);
+              const isTonight = tonightNos.includes(part.no);
+              return (
+                <li key={part.no}>
+                  <button
+                    className={`flex min-h-[3.25rem] w-full flex-col justify-center gap-0.5 rounded-xl border bg-leaf px-4 py-2.5 text-start hover:border-sage ${isTonight ? "border-gold" : "border-rule"}`}
+                    onClick={() => pick(part.no)}
+                    type="button"
+                  >
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-medium">{partName(part.no)}</span>
+                      <span className="truncate text-sm text-ink/65">{rangeOf(part)}</span>
+                    </span>
+                    {nightly && (
+                      <span className="flex items-baseline justify-between gap-3 text-[0.8rem]">
+                        <span className="text-gold-ink">
+                          {isTonight && tonight ? t(tonight.isNight ? "ramadan.tonight" : "ramadan.today") : nightName(night)}
+                        </span>
+                        <span className="truncate text-ink/65">
+                          {t("ramadan.eveningOf", { date: formatDay(eveningOfNight(nightly.firstFast, night), locale) })}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
 
@@ -431,8 +594,20 @@ export default function MemorialView({ chapters, initial }: Props) {
               claim();
             }}
           >
-            <p className="-mt-2 text-sm text-ink/65">{rangeOf(chosenPart)}</p>
-            <p className="text-[0.95rem] leading-relaxed text-ink/80">{t("claim.hold", { duration })}</p>
+            <p className="-mt-2 text-sm text-ink/65">
+              {rangeOf(chosenPart)}
+              {nightly && (
+                <>
+                  <span aria-hidden className="mx-2 text-ink/25">
+                    ·
+                  </span>
+                  {nightName(nightOf(chosenPart.no))}
+                </>
+              )}
+            </p>
+            <p className="text-[0.95rem] leading-relaxed text-ink/80">
+              {waitsForNight(chosenPart.no) ? t("ramadan.hold") : t("claim.hold", { duration })}
+            </p>
 
             <div>
               <label className="label" htmlFor="reader-name">
@@ -489,6 +664,16 @@ export default function MemorialView({ chapters, initial }: Props) {
           </form>
         )}
       </Sheet>
+
+      {plan && (
+        <RamadanVerses
+          chapters={chapters}
+          lastTen={Boolean(tonight?.lastTen)}
+          onClose={() => setVersesOpen(false)}
+          open={versesOpen}
+          translationId={translationId}
+        />
+      )}
     </main>
   );
 }

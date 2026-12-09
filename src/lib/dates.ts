@@ -32,6 +32,16 @@ export const formatHijri = (value: string | Date, locale: Locale): string =>
     year: "numeric",
   }).format(toDate(value));
 
+/** A calendar day in short form, with its weekday: "Thu 18 Feb". */
+export const formatDay = (value: string | Date, locale: Locale): string =>
+  new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    calendar: "gregory",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    weekday: "short",
+  }).format(toDate(value));
+
 /** A moment in the given time zone; without one, in the runtime's own. */
 export const formatDateTime = (value: string | Date, locale: Locale, timeZone?: string): string =>
   new Intl.DateTimeFormat(INTL_LOCALE[locale], {

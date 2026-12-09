@@ -43,3 +43,18 @@ export function StarNumeral({ children }: { children: React.ReactNode }) {
     </span>
   );
 }
+
+/** A painted hanging lantern (fanous), for the nights of Ramadan. Decoration only: it carries no script. */
+export function Lantern({ className = "" }: { className?: string }) {
+  return (
+    <Image
+      alt=""
+      aria-hidden
+      className={`h-auto select-none ${className}`}
+      height={600}
+      src="/art/lantern.webp"
+      unoptimized
+      width={217}
+    />
+  );
+}

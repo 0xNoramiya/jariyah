@@ -144,3 +144,19 @@ export const useTimeZone = (): string => {
 
   return timeZone;
 };
+
+/**
+ * The present moment, for pages that count nights. The first render uses the
+ * server's clock so both sides agree; the reader's own clock takes over once
+ * the page is live and moves on each minute.
+ */
+export const useNow = (serverNow: string): Date => {
+  const [now, setNow] = useState(() => new Date(serverNow));
+  useEffect(() => {
+    setNow(new Date());
+    const tick = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+
+  return now;
+};

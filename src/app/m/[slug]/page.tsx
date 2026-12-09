@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import MemorialView from "@/components/memorial-view";
 import { MemorialSkeleton } from "@/components/skeleton";
 import { getMemorialBySlug, getState, resolveViewer } from "@/lib/memorial";
-import { chapterNamesForViewer } from "@/lib/viewer";
+import { chapterNamesForViewer, viewerTranslationId } from "@/lib/viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,11 @@ type Memorial = NonNullable<Awaited<ReturnType<typeof getMemorialBySlug>>>;
 
 async function MemorialBody({ memorial }: { memorial: Memorial }) {
   const viewer = await resolveViewer(memorial);
-  const [state, chapters] = await Promise.all([getState(memorial, viewer), chapterNamesForViewer()]);
+  const [state, chapters, translationId] = await Promise.all([
+    getState(memorial, viewer),
+    chapterNamesForViewer(),
+    viewerTranslationId(memorial),
+  ]);
 
-  return <MemorialView chapters={chapters} initial={state} />;
+  return <MemorialView chapters={chapters} initial={state} now={new Date().toISOString()} translationId={translationId} />;
 }

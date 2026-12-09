@@ -22,6 +22,8 @@ interface Props {
   onPick?: (partNo: number) => void;
   partLabel?: (part: MushafPart) => string;
   parts: MushafPart[];
+  /** Parts of tonight, in a Ramadan khatam: their band is outlined in gold and carries a small crescent. */
+  tonight?: number[];
   /** 30 parts fill one band each; 60 parts split every band in two. */
   unit: "hizb" | "juz";
 }
@@ -59,7 +61,7 @@ const pagePath = (side: "left" | "right") => {
  * An open part is a faint outline, a part being read carries a thin ink line,
  * and a finished part fills with gold leaf.
  */
-export default function LivingMushaf({ complete, introduce, label, numeral, onPick, partLabel, parts, unit }: Props) {
+export default function LivingMushaf({ complete, introduce, label, numeral, onPick, partLabel, parts, tonight, unit }: Props) {
   const svg = useRef<SVGSVGElement | null>(null);
   const [intro, setIntro] = useState<"idle" | "play" | "wait">("idle");
   const previous = useRef<Map<number, PartStatus> | null>(null);
@@ -111,6 +113,7 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
   );
   const byNo = new Map(parts.map((part) => [part.no, part]));
   const format = numeral ?? ((n: number) => String(n));
+  const tonightParts = new Set(tonight ?? []);
 
   const bands = Array.from({ length: BANDS * 2 }, (_, index) => {
     // The right page is read first: juz 1 to 15 run down it, 16 to 30 down the left.
@@ -221,6 +224,7 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
           const x = perBand === 2 && half === 0 ? band.x + width + gap : band.x;
           const midY = band.y + BAND_H / 2;
           const interactive = Boolean(onPick) && (part.status === "open" || part.mine);
+          const isTonight = tonightParts.has(partNo);
           const isFresh = fresh.has(partNo);
           const delay = intro === "play" ? { animationDelay: `${(order.get(partNo) ?? 0) * 70}ms` } : undefined;
           const leafClass = intro === "wait" ? "await" : isFresh || intro === "play" ? "leaf-in" : undefined;
@@ -250,8 +254,8 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
                 fill="none"
                 height={BAND_H}
                 rx="1.6"
-                stroke={part.mine ? "rgb(var(--sage))" : "rgb(var(--ink) / 0.2)"}
-                strokeWidth={part.mine ? 1 : 0.6}
+                stroke={part.mine ? "rgb(var(--sage))" : isTonight ? "rgb(var(--gold))" : "rgb(var(--ink) / 0.2)"}
+                strokeWidth={part.mine || isTonight ? 1 : 0.6}
                 width={width}
                 x={x}
                 y={band.y}
@@ -267,7 +271,7 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
                     strokeLinecap="round"
                     strokeWidth={part.mine ? 1.8 : 1.1}
                     x1={x + width - 15}
-                    x2={x + 6}
+                    x2={x + (isTonight ? 16 : 6)}
                     y1={midY}
                     y2={midY}
                   />
@@ -279,6 +283,15 @@ export default function LivingMushaf({ complete, introduce, label, numeral, onPi
                   <rect fill="url(#jariyah-gold)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
                   <rect fill="url(#jariyah-bevel)" height={BAND_H} rx="1.6" width={width} x={x} y={band.y} />
                 </g>
+              )}
+
+              {/* Tonight's part: a crescent at the far end of its band, as a mushaf marks its divisions. */}
+              {isTonight && (
+                <path
+                  d="M1.2 -3.4A3.6 3.6 0 1 0 1.2 3.4A3.5 3.5 0 0 1 1.2 -3.4Z"
+                  fill={part.status === "done" ? ON_GOLD : "rgb(var(--gold))"}
+                  transform={`translate(${x + 8.5} ${midY}) rotate(-24)`}
+                />
               )}
 
               <text

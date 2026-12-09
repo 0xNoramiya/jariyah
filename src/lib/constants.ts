@@ -50,6 +50,14 @@ export const DUA_VERSE_KEYS = ["59:10", "14:41", "17:24", "71:28"] as const;
  */
 export const PRELIVE_DUA_VERSE_KEYS = ["2:201", "2:286"] as const;
 
+/**
+ * Verses shown during a Ramadan khatam, fetched from the Content API like
+ * every other verse: the verses of the month and of calling on Allah, and
+ * Surah Al-Qadr in the last ten nights. Only their numbers live here.
+ */
+export const RAMADAN_VERSE_KEYS = ["2:185", "2:186"] as const;
+export const LAST_TEN_VERSE_KEYS = ["97:1", "97:2", "97:3", "97:4", "97:5"] as const;
+
 export const CLAIM_HOUR_CHOICES = [24, 72, 168] as const;
 export const DEFAULT_CLAIM_HOURS = 72;
 export const MAX_NAME_LENGTH = 80;

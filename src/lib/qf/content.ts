@@ -2,8 +2,10 @@ import "server-only";
 
 import {
   DUA_VERSE_KEYS,
+  LAST_TEN_VERSE_KEYS,
   MUSHAF_ID,
   PRELIVE_DUA_VERSE_KEYS,
+  RAMADAN_VERSE_KEYS,
   audioFileUrl,
   type Locale,
 } from "@/lib/constants";
@@ -491,6 +493,16 @@ export const getDuaVerses = async (translationId: number | null): Promise<DuaVer
     PRELIVE_DUA_VERSE_KEYS.map((key) => getVerse(key, translationId)),
   );
   return standIns.filter((verse): verse is DuaVerse => verse !== null);
+};
+
+/**
+ * The verses shown during a Ramadan khatam, straight from the Content API.
+ * A verse the API cannot serve is left out rather than replaced.
+ */
+export const getRamadanVerses = async (translationId: number | null, lastTen: boolean): Promise<DuaVerse[]> => {
+  const keys = lastTen ? [...RAMADAN_VERSE_KEYS, ...LAST_TEN_VERSE_KEYS] : [...RAMADAN_VERSE_KEYS];
+  const wanted = await Promise.all(keys.map((key) => getVerse(key, translationId).catch(() => null)));
+  return wanted.filter((verse): verse is DuaVerse => verse !== null);
 };
 
 /** The opening basmalah (1:1) as mushaf glyphs, shown above each surah. */
