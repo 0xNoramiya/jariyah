@@ -74,9 +74,14 @@ All Quran text, translation, tafsir, recitation audio and mushaf fonts come from
 
 ## For judges
 
+The app is live at https://jariyah-six.vercel.app, with two memorials for fictional names:
+
+- an ordinary memorial, partly read: https://jariyah-six.vercel.app/m/demo4235a4
+- a Ramadan khatam seen mid-month: https://jariyah-six.vercel.app/m/demo4deaed
+
 Open the demo memorial and take any open part as a guest. No account is needed. To try the organiser side, choose "Create a memorial" and continue as a guest, or sign in with a Quran ID.
 
-Ramadan 1448 begins around 8 February 2027, so a khatam created today shows the weeks before the month: a countdown, and nights to choose. To see the month in progress there is a second demo memorial, seeded as if its first day of fasting was eleven days ago, so it opens on night 12 and moves on a night each evening. That date is demo data written by the seed script. The app itself only accepts a first day within three days of a calculated Ramadan.
+Ramadan 1448 begins around 8 February 2027, so a khatam created today shows the weeks before the month: a countdown, and nights to choose. To see the month in progress there is a second demo memorial, seeded as if its first day of fasting was some days ago, so it opens mid-month and moves on a night each evening (the live one was on night 8 on 10 December 2026; `pnpm db:seed ramadan` opens a local one on night 12). That date is demo data written by the seed script. The app itself only accepts a first day within three days of a calculated Ramadan.
 
 Quran content is read with the production content client, so all thirty juz and the four dua verses are served. Sign-in runs against Quran ID's pre-live environment until the production user scopes are approved, so use a pre-live Quran ID account for that path. Guest sign-in needs none. If the app is ever pointed at pre-live for content too, only juz 1 and 2 open and two verses of Surah Al-Baqarah stand in for the duas, because pre-live holds only Surahs 1 and 2.
 
