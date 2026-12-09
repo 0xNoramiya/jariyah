@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
+import HeroFilm from "@/components/hero-film";
 import LivingMushaf from "@/components/living-mushaf";
+import { Divider, StarNumeral } from "@/components/ornament";
 import type { PartStatus } from "@/lib/memorial-types";
 import { listMemorialsFor } from "@/lib/memorial";
 import { readAuth } from "@/lib/session";
@@ -19,6 +21,7 @@ const SAMPLE = Array.from({ length: 30 }, (_, index) => {
 
 export default async function HomePage({ searchParams }: { searchParams: { signin?: string } }) {
   const t = await getTranslations();
+  const format = await getFormatter();
   const auth = await readAuth();
   const mine = auth ? await listMemorialsFor(auth.sub) : [];
 
@@ -26,8 +29,25 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
   const cares = [1, 2, 3] as const;
 
   return (
-    <main className="mx-auto w-full max-w-page px-5 pt-5">
-      <div className="mb-10 flex items-center justify-between text-sm">
+    <main className="mx-auto w-full max-w-page px-5">
+      {/* A quiet room, full width on a phone. The page's paper rises through the bottom of the picture. */}
+      <div className="relative -mx-5 h-[21.5rem] overflow-hidden [mask-image:linear-gradient(to_bottom,black_58%,transparent_97%)] sm:mx-0 sm:mt-5 sm:h-[24rem] sm:rounded-t-[10rem]">
+        <HeroFilm />
+        <div className="relative flex items-center justify-between px-5 pt-4 text-sm text-[#1F2A2E] sm:hidden">
+          <span className="font-serif text-base tracking-wide">{t("app.name")}</span>
+          {auth ? (
+            <a className="btn min-h-[2.75rem] px-3 underline-offset-4 hover:underline" href="/api/auth/logout">
+              {t("app.signOut")}
+            </a>
+          ) : (
+            <a className="btn min-h-[2.75rem] px-3 underline-offset-4 hover:underline" href="/api/auth/start?returnTo=/">
+              {t("app.signIn")}
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="-mt-3 mb-6 hidden items-center justify-between text-sm sm:flex">
         <span className="font-serif text-base tracking-wide">{t("app.name")}</span>
         {auth ? (
           <a className="btn-quiet min-h-[2.75rem]" href="/api/auth/logout">
@@ -46,7 +66,7 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
         </p>
       )}
 
-      <section className="animate-rise">
+      <section className="relative -mt-7 sm:mt-0">
         <h1 className="font-serif text-[2rem] leading-[1.18] sm:text-[2.5rem]">{t("home.title")}</h1>
         <p className="mt-5 text-[1.05rem] leading-relaxed text-ink/75">{t("home.lead")}</p>
         <div className="mt-8 flex flex-col gap-2">
@@ -57,8 +77,10 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
         </div>
       </section>
 
-      <figure className="mt-12 animate-rise [animation-delay:150ms]">
-        <LivingMushaf label={t("home.sample")} parts={SAMPLE} unit="juz" />
+      <Divider className="mt-14" />
+
+      <figure className="mt-10">
+        <LivingMushaf introduce label={t("home.sample")} parts={SAMPLE} unit="juz" />
         <figcaption className="mt-3 text-center text-[0.8rem] text-ink/65">{t("home.sample")}</figcaption>
       </figure>
 
@@ -84,13 +106,11 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
       )}
 
       <section className="mt-16">
-        <h2 className="eyebrow mb-5">{t("home.how")}</h2>
+        <h2 className="eyebrow mb-6">{t("home.how")}</h2>
         <ol className="flex flex-col gap-6">
           {steps.map((n) => (
             <li className="flex gap-4" key={n}>
-              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-gold/60 font-serif text-sm text-gold-ink">
-                {n}
-              </span>
+              <StarNumeral>{format.number(n)}</StarNumeral>
               <div>
                 <h3 className="font-serif text-lg leading-snug">{t(`home.step${n}Title`)}</h3>
                 <p className="mt-1 leading-relaxed text-ink/70">{t(`home.step${n}Body`)}</p>
@@ -100,7 +120,9 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
         </ol>
       </section>
 
-      <section className="mt-16">
+      <Divider className="mt-16" />
+
+      <section className="mt-14">
         <h2 className="eyebrow mb-5">{t("home.careTitle")}</h2>
         <dl className="flex flex-col divide-y divide-rule border-y border-rule">
           {cares.map((n) => (
