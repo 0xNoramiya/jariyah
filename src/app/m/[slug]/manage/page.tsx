@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import ManagePanel from "@/components/manage-panel";
-import { getMemorialBySlug, getOrganiserView, getState, resolveViewer } from "@/lib/memorial";
+import { appUrl } from "@/lib/env";
+import { createOrganiserInvite, getMemorialBySlug, getOrganiserView, getState, resolveViewer } from "@/lib/memorial";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { follow: false, index: false } };
@@ -33,5 +34,9 @@ export default async function ManagePage({ params }: { params: { slug: string } 
   }
 
   const [state, view] = await Promise.all([getState(memorial, viewer), getOrganiserView(memorial)]);
-  return <ManagePanel state={state} view={view} />;
+  const inviteUrl = viewer.isOwner
+    ? appUrl(`/m/${memorial.slug}/join?t=${encodeURIComponent(createOrganiserInvite(memorial))}`)
+    : null;
+
+  return <ManagePanel inviteUrl={inviteUrl} state={state} view={view} />;
 }
