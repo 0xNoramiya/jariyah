@@ -38,7 +38,7 @@ export default async function SharePage({
     });
     texts[locale] = {
       invite: t("text", { name: memorial.nameLatin, url }),
-      open: t("textOpen", { name: memorial.nameLatin, open: state.counts.open, url }),
+      open: t("textOpen", { name: memorial.nameLatin, open: state.counts.open, url: `${url}/open` }),
     };
   }
 
