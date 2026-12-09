@@ -17,6 +17,9 @@ const GOLD = "#B08D57";
 const SAGE = "#5F7A68";
 const RULE = "#DDD5C3";
 
+const GOLD_DEEP = "#9C7A45";
+const GOLD_LIGHT = "#C6A56C";
+
 const font = (file: string) => readFile(join(process.cwd(), "src/assets", file));
 
 const Leaf = ({ parts }: { parts: PartStatus[] }) => (
@@ -39,6 +42,10 @@ const Leaf = ({ parts }: { parts: PartStatus[] }) => (
         style={{
           alignItems: "center",
           backgroundColor: status === "done" ? GOLD : "transparent",
+          // The card renderer cannot take an undefined background, so the key is left out instead.
+          ...(status === "done"
+            ? { backgroundImage: `linear-gradient(${100 + (index % 5) * 9}deg, ${GOLD_LIGHT}, ${GOLD} 45%, ${GOLD_DEEP})` }
+            : {}),
           border: `1px solid ${status === "done" ? GOLD : RULE}`,
           borderRadius: 3,
           display: "flex",
@@ -63,12 +70,14 @@ export interface CardInput {
 }
 
 export const renderCard = async ({ eyebrow, lines, parts, title }: CardInput): Promise<ImageResponse> => {
-  const [serif, serifExt, sans, sansExt] = await Promise.all([
+  const [serif, serifExt, sans, sansExt, medallion] = await Promise.all([
     font("plex-serif-400.ttf"),
     font("plex-serif-400-ext.ttf"),
     font("plex-sans-400.ttf"),
     font("plex-sans-400-ext.ttf"),
+    font("shamsa-og.png"),
   ]);
+  const medallionSrc = `data:image/png;base64,${medallion.toString("base64")}`;
 
   return new ImageResponse(
     (
@@ -86,7 +95,11 @@ export const renderCard = async ({ eyebrow, lines, parts, title }: CardInput): P
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
-          <div style={{ color: "#6E7673", display: "flex", fontSize: 26, letterSpacing: 1 }}>{eyebrow}</div>
+          <div style={{ alignItems: "center", color: "#6E7673", display: "flex", fontSize: 26, gap: 16, letterSpacing: 1 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- drawn by the card renderer, not a browser */}
+            <img height={64} src={medallionSrc} width={64} />
+            {eyebrow}
+          </div>
           <div
             style={{
               display: "flex",

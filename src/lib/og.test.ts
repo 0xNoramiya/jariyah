@@ -1,9 +1,18 @@
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/og", () => ({ ImageResponse: class {} }));
+// The card renderer is replaced by one that keeps the element it was given.
+const drawn = vi.hoisted(() => ({ element: null as unknown }));
+vi.mock("next/og", () => ({
+  ImageResponse: class {
+    constructor(element: unknown) {
+      drawn.element = element;
+    }
+  },
+}));
 
 import type { PartStatus } from "@/lib/memorial-types";
-import { foldToJuz } from "@/lib/og";
+import { foldToJuz, renderCard } from "@/lib/og";
 
 const parts = (statuses: PartStatus[]) => statuses.map((status, index) => ({ no: index + 1, status }));
 
@@ -24,5 +33,39 @@ describe("foldToJuz", () => {
 
     expect(folded).toHaveLength(30);
     expect(folded.slice(0, 4)).toEqual(["done", "claimed", "claimed", "open"]);
+  });
+});
+
+describe("renderCard", () => {
+  // The renderer throws on a style key that is present but undefined, which a
+  // browser would ignore. This walks the whole card for one.
+  const check = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(check);
+      return;
+    }
+
+    if (!node || typeof node !== "object") {
+      return;
+    }
+
+    const element = node as ReactElement<{ children?: unknown; style?: Record<string, unknown> }>;
+    if (typeof element.type === "function") {
+      check((element.type as (props: unknown) => unknown)(element.props));
+      return;
+    }
+
+    for (const [key, value] of Object.entries(element.props.style ?? {})) {
+      expect(value, `style.${key}`).toBeDefined();
+    }
+
+    check(element.props.children);
+  };
+
+  it("gives the renderer no undefined styles, whatever the mix of parts", async () => {
+    const statuses: PartStatus[] = Array.from({ length: 30 }, (_, index) => (["open", "claimed", "done"] as const)[index % 3]);
+    await renderCard({ eyebrow: "Jariyah", lines: ["a date", "a count"], parts: statuses, title: "A name" });
+    expect(drawn.element).toBeTruthy();
+    check(drawn.element);
   });
 });
