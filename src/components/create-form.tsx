@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -37,7 +36,6 @@ interface Props {
 
 export default function CreateForm({ defaultTranslations, hizbAvailable, initialLocale, today: serverToday, translations }: Props) {
   const t = useTranslations();
-  const router = useRouter();
 
   const [step, setStep] = useState(1);
   const [nameLatin, setNameLatin] = useState("");
@@ -95,7 +93,8 @@ export default function CreateForm({ defaultTranslations, hizbAvailable, initial
       const result = (await response.json()) as { error?: string; ok: boolean; slug?: string };
 
       if (result.ok && result.slug) {
-        router.push(`/m/${result.slug}/share?new=1`);
+        // A full navigation: the memorial now exists, and nothing must strand the family on this form.
+        window.location.assign(`/m/${result.slug}/share?new=1`);
         return;
       }
 
