@@ -36,6 +36,7 @@ Built for the BuildGood hackathon, Quran track.
 - [Run it](#run-it)
 - [How it is put together](#how-it-is-put-together)
 - [Tools used](#tools-used)
+- [Licence](#licence)
 
 ## Demo film
 
@@ -199,3 +200,7 @@ When hosting, point a daily schedule at `GET /api/cron/expire` (send `Authorizat
 - Vitest, ESLint, and Playwright for checking screens during development.
 - The demo film was put together with HyperFrames from captures of the running app. Its narration is a synthetic voice (ElevenLabs), and its paintings and music were generated with Higgsfield. The one recitation heard in it is the app's own audio from Quran Foundation.
 - The translations into Indonesian, Malay, Arabic and Urdu were drafted with Claude and need a native reader's review before launch.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). Quran text, translations, tafsir and recitations belong to Quran Foundation and their publishers, and the scholars' passages to the Qaf library and its sources; none of them is in this repository.
