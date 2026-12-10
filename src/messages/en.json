@@ -15,7 +15,8 @@
     "loading": "Loading…",
     "largeText": "Larger text",
     "home": "Home",
-    "print": "Print"
+    "print": "Print",
+    "library": "Library"
   },
   "units": {
     "juz": "Juz {n}",
@@ -45,7 +46,8 @@
     "yours": "Your memorials",
     "signinFailed": "Sign-in did not complete. Please try again.",
     "signinCancelled": "Sign-in was cancelled.",
-    "cardLine": "One link. Thirty parts. A khatam read together for someone who has passed."
+    "cardLine": "One link. Thirty parts. A khatam read together for someone who has passed.",
+    "careLibrary": "Read the scholars’ own words"
   },
   "create": {
     "title": "Create a memorial",
@@ -92,7 +94,16 @@
     "submit": "Create the memorial",
     "creating": "Creating…",
     "errorInvalid": "Please check the name and the date.",
-    "errorUnavailable": "That option is not available right now."
+    "errorUnavailable": "That option is not available right now.",
+    "pasteTitle": "Have the announcement?",
+    "pasteLead": "Paste the message your family shared. The name and date in it are filled in for you to check.",
+    "pasteLabel": "The announcement",
+    "pasteButton": "Fill in from the message",
+    "pasteBusy": "Reading…",
+    "pastePrivacy": "The message is passed to Claude (Anthropic) to be read once. Jariyah does not keep it.",
+    "pasteDone": "Filled in from your message. Please check the name here and the date on the next step.",
+    "pasteNothing": "No name or date was found in that message. Please fill in the fields below.",
+    "pasteError": "The message could not be read just now. Please fill in the fields below."
   },
   "share": {
     "title": "The memorial is ready",
@@ -162,7 +173,8 @@
     "hasClaim": "You are already reading {part}. Finish it or give it back first.",
     "intention": "About intention",
     "intentionBody": "Read with your own intention. Many scholars hold that the reward of recitation reaches the deceased when the reader intends it; others ask Allah to grant the deceased the like of its reward. All agree that dua benefits them, so every reading here ends in dua.",
-    "orListen": "Not reading Arabic yet? Listen to this part with translation"
+    "orListen": "Not reading Arabic yet? Listen to this part with translation",
+    "intentionLibrary": "Read what the scholars wrote"
   },
   "reader": {
     "page": "Page {n} of {total}",
@@ -307,5 +319,55 @@
     "cardLine": "A khatam over the nights of Ramadan",
     "eveningOf": "from the evening of {date}",
     "dayOf": "Day {n}"
+  },
+  "library": {
+    "title": "From the library",
+    "lead": "What scholars wrote, in their own words, about reading the Quran for someone who has died. Each passage is shown as printed, under its book, author, volume and page.",
+    "topicsTitle": "Six questions families ask",
+    "topic_reading": "Reading the Quran for someone who has died",
+    "topic_reading_hint": "From the books of all four schools, including where they differ.",
+    "topic_dua": "Dua for those who have died",
+    "topic_dua_hint": "Dua and asking forgiveness for those who went before us.",
+    "topic_together": "Completing the Quran together",
+    "topic_together_hint": "Reading in turns, and the dua when a khatam is complete.",
+    "topic_listening": "Listening to the Quran",
+    "topic_listening_hint": "The listener’s share beside the reciter’s.",
+    "topic_continues": "What continues after death",
+    "topic_continues_hint": "The hadith this app takes its name from, and how it was explained.",
+    "topic_patience": "Patience in loss",
+    "topic_patience_hint": "Patience at the first shock, and consoling the bereaved.",
+    "shelf_hanafi_fiqh": "Hanafi fiqh",
+    "shelf_maliki_fiqh": "Maliki fiqh",
+    "shelf_shafii_fiqh": "Shafi’i fiqh",
+    "shelf_hanbali_fiqh": "Hanbali fiqh",
+    "shelf_hadith_collections": "Hadith collections",
+    "shelf_hadith_commentary": "Hadith commentary",
+    "shelf_quran_commentary": "Quran commentary",
+    "shelf_spirituality_etiquette_and_remembrances": "Etiquette and remembrance",
+    "openQaf": "Open in Qaf",
+    "openPrint": "The printed page",
+    "noteTitle": "Before you read",
+    "note1": "These are the scholars’ own words, copied from the Qaf library as printed, in Arabic. Jariyah adds nothing to them and does not translate them.",
+    "note2": "A passage is one scholar’s writing, and scholars differ. It is not a ruling for your situation. For that, ask a teacher you trust.",
+    "note3": "The passages were found by a search assistant (Claude) and have not been reviewed by a scholar. The assistant only chooses which passages to show. It writes none of the words.",
+    "showAll": "Show the whole passage",
+    "showLess": "Show less",
+    "back": "All questions",
+    "unavailable": "The library is not answering just now. Please try again later.",
+    "askTitle": "Ask the library",
+    "askLead": "Write a question about reciting, dua or loss. A search assistant looks through the books and shows the passages it finds. It does not answer in its own words.",
+    "askLabel": "Your question",
+    "askPlaceholder": "May I read for my father on behalf of my sisters?",
+    "askButton": "Look in the library",
+    "askBusy": "Looking…",
+    "askPrivacy": "Your question goes to Claude (Anthropic) and to Qaf to run the search. Jariyah does not keep it. Leave out names.",
+    "stepSearch": "Looking on the {shelf} shelf",
+    "stepRead": "Reading around a passage",
+    "stepSelect": "Choosing what to show",
+    "resultFound": "{count, plural, one {# passage found} other {# passages found}}",
+    "resultNothing": "Nothing on point was found in the library. Try other words, or ask a teacher.",
+    "resultScope": "This desk only looks up questions about reciting the Quran, dua, death and loss.",
+    "errorLimit": "The library has answered all it can for today. The six questions above are always open.",
+    "errorInvalid": "Write a question of about a sentence."
   }
 }

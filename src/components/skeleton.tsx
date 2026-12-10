@@ -63,3 +63,19 @@ export function DuaSkeleton({ label }: { label: string }) {
     </main>
   );
 }
+
+/** A library topic's passages, while they are fetched from the library. */
+export function PassagesSkeleton({ label }: { label: string }) {
+  return (
+    <div className="mt-8 flex flex-col gap-4">
+      <LoadingNote label={label} />
+      {[0, 1, 2].map((item) => (
+        <div className="card px-4 pb-6 pt-4 sm:px-5" key={item}>
+          <Bone className="h-3 w-24" />
+          <Bone className="mt-3 h-5 w-4/5" />
+          <Bone className="mt-6 h-64 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -4,8 +4,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import CreateForm from "@/components/create-form";
 import GuestSignIn from "@/components/guest-sign-in";
-import { LOCALES, localeOf, type Locale } from "@/lib/constants";
+import { LOCALES, MAX_NAME_LENGTH, isLocale, localeOf, type Locale } from "@/lib/constants";
 import { getConfig } from "@/lib/env";
+import { isAnnouncementConfigured } from "@/lib/library/announcement";
 import { defaultTranslationId, getHizbRanges, getTranslations as getQfTranslations } from "@/lib/qf/content";
 import type { TranslationChoice } from "@/lib/qf/types";
 import { seasonOf } from "@/lib/ramadan";
@@ -18,14 +19,41 @@ export async function generateMetadata(): Promise<Metadata> {
   return { robots: { follow: false, index: false }, title: t("title") };
 }
 
-export default async function CreatePage({ searchParams }: { searchParams: { ramadan?: string } }) {
+interface Search {
+  arabic?: string;
+  date?: string;
+  lang?: string;
+  name?: string;
+  ramadan?: string;
+}
+
+const one = (value: unknown): string => (typeof value === "string" ? value.trim().slice(0, MAX_NAME_LENGTH) : "");
+
+export default async function CreatePage({ searchParams }: { searchParams: Search }) {
   const t = await getTranslations();
   const locale = localeOf(await getLocale());
   const auth = await readAuth();
 
+  // A link may arrive with the name and date already in it, from an assistant
+  // or a shared message. They only fill the form: the family still checks them.
+  const today = new Date().toISOString().slice(0, 10);
+  const prefill = {
+    nameArabic: one(searchParams.arabic),
+    nameLatin: one(searchParams.name),
+    passedOn: /^\d{4}-\d{2}-\d{2}$/.test(searchParams.date ?? "") ? (searchParams.date as string) : "",
+  };
+
   if (!auth) {
-    // The way back keeps the Ramadan choice made on the home page.
-    const here = searchParams.ramadan ? "/create?ramadan=1" : "/create";
+    // The way back keeps what the link carried, and the Ramadan choice made on the home page.
+    const kept = new URLSearchParams();
+    for (const key of ["ramadan", "name", "arabic", "date", "lang"] as const) {
+      const value = one(searchParams[key]);
+      if (value) {
+        kept.set(key, value);
+      }
+    }
+
+    const here = kept.size > 0 ? `/create?${kept.toString()}` : "/create";
     return (
       <main className="mx-auto w-full max-w-page px-5 pt-5">
         <Link className="font-serif text-base tracking-wide text-ink/70" href="/">
@@ -46,7 +74,6 @@ export default async function CreatePage({ searchParams }: { searchParams: { ram
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
   const season = seasonOf(today);
   let translations: TranslationChoice[] = [];
   const defaults = Object.fromEntries(LOCALES.map((item) => [item, null])) as Record<Locale, number | null>;
@@ -78,7 +105,9 @@ export default async function CreatePage({ searchParams }: { searchParams: { ram
       <CreateForm
         defaultTranslations={defaults}
         hizbAvailable={hizbAvailable}
-        initialLocale={locale}
+        initialLocale={isLocale(searchParams.lang) ? searchParams.lang : locale}
+        pasteEnabled={isAnnouncementConfigured()}
+        prefill={prefill}
         ramadan={season.season === "none" ? null : season.plan}
         ramadanChosen={searchParams.ramadan === "1"}
         today={today}

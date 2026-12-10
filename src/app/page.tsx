@@ -193,7 +193,17 @@ export default async function HomePage({ searchParams }: { searchParams: { signi
           {cares.map((n) => (
             <div className="py-5" key={n}>
               <dt className="font-serif text-lg">{t(`home.care${n}Title`)}</dt>
-              <dd className="mt-1 leading-relaxed text-ink/70">{t(`home.care${n}Body`)}</dd>
+              <dd className="mt-1 leading-relaxed text-ink/70">
+                {t(`home.care${n}Body`)}
+                {n === 1 && (
+                  <Link
+                    className="mt-1 flex min-h-[2.75rem] items-center text-[0.92rem] text-sage underline decoration-sage/30 underline-offset-4"
+                    href="/library"
+                  >
+                    {t("home.careLibrary")}
+                  </Link>
+                )}
+              </dd>
             </div>
           ))}
         </dl>

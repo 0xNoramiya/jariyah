@@ -1,0 +1,224 @@
+{
+  "continues": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "e4e7b078-31d9-5420-820c-8c6ab217c8df",
+        "shelf": "hadith-collections"
+      },
+      {
+        "id": "9b99cf43-2216-5403-a4d1-1555fbff97c6",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "f81b661a-83c3-530f-81f7-999b0d27fb85",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "2ad7eff5-b9c6-52cb-a1b8-eb6f04d32a38",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "e2b2e543-fbca-5836-903c-92f75f15e9cd",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "4d0167c8-3f22-5d1e-9605-7919b2177b5c",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "fdb477ce-5d60-54e3-88dd-5eadc6e46c29",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "8835813e-c384-5639-b3d3-0b8033ccba94",
+        "shelf": "hadith-collections"
+      }
+    ]
+  },
+  "reading": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "39ec82a6-baa9-5528-934a-c787f5069185",
+        "shelf": "hanafi-fiqh"
+      },
+      {
+        "id": "ad9f08e4-3e75-54f9-afe7-149db591d16e",
+        "shelf": "hanafi-fiqh"
+      },
+      {
+        "id": "e5621847-b29d-5915-b720-b7f83c528912",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "be1fe8c4-e2d5-5294-8d98-59eaecfddb67",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "156fc00e-f972-5807-89c9-f346642e2266",
+        "shelf": "shafii-fiqh"
+      },
+      {
+        "id": "9574d10c-b041-5ba6-a05a-c874887239b9",
+        "shelf": "shafii-fiqh"
+      },
+      {
+        "id": "b665769e-7eb6-5a91-9498-0957d3305afc",
+        "shelf": "hanbali-fiqh"
+      },
+      {
+        "id": "1ef78add-c81c-54a6-921d-55bc495df05a",
+        "shelf": "hanbali-fiqh"
+      }
+    ]
+  },
+  "dua": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "84b90a28-3112-50a1-ad98-05f551218ab1",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      },
+      {
+        "id": "bdb5118f-bca6-541e-99f3-63157f0b6f26",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "1b70c637-1fab-5e65-8816-c2b04ecb754e",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "8133cb73-8441-50ae-848b-228f62a5820c",
+        "shelf": "hanafi-fiqh"
+      },
+      {
+        "id": "c21e0ecc-5956-5ec3-ac32-dd8171dcb782",
+        "shelf": "shafii-fiqh"
+      },
+      {
+        "id": "8de3dcb0-9da2-555c-ab89-71027bb23501",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "45cbbdc2-3e13-5328-a844-2c55be0c3798",
+        "shelf": "hanbali-fiqh"
+      },
+      {
+        "id": "a574cf5a-14b2-5983-b202-e898b3aef198",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      }
+    ]
+  },
+  "together": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "2dbcb405-e33d-5bef-8871-cb5258e02734",
+        "shelf": "shafii-fiqh"
+      },
+      {
+        "id": "55683c6d-c679-5bfd-82b7-43148fabec79",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      },
+      {
+        "id": "d42e0ac6-d180-59c3-a312-d0615b1c9aee",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      },
+      {
+        "id": "9f5b17fb-8b5c-5b56-8a2c-4df701364770",
+        "shelf": "hanbali-fiqh"
+      },
+      {
+        "id": "f527cf3a-74ef-58af-ab4f-a7ec0bf9129c",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "4bccfcac-ae5b-5a57-a813-e765a23f061b",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "41baf77f-5ab2-54cb-b653-a56211eee682",
+        "shelf": "hanafi-fiqh"
+      },
+      {
+        "id": "516062b7-aa17-5efa-86ad-99e32e15d91e",
+        "shelf": "hadith-collections"
+      }
+    ]
+  },
+  "listening": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "a1b1c213-4433-5b37-83f5-75eac85f72cb",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      },
+      {
+        "id": "8aee51fe-e546-5630-85fc-9542c3a35fb7",
+        "shelf": "hadith-collections"
+      },
+      {
+        "id": "0011c813-76c8-5f93-a402-6cc40f9b5d9d",
+        "shelf": "quran-commentary"
+      },
+      {
+        "id": "3c2caef1-6f54-57de-bd54-1e03e23e71be",
+        "shelf": "hanafi-fiqh"
+      },
+      {
+        "id": "502b6d3c-8c76-5487-ac88-79c551b64445",
+        "shelf": "quran-commentary"
+      },
+      {
+        "id": "7644338d-6d3b-527c-aea5-a1883a835354",
+        "shelf": "hanbali-fiqh"
+      },
+      {
+        "id": "12a717d0-41dd-51c2-a1c6-11bfc73bf37b",
+        "shelf": "spirituality-etiquette-and-remembrances"
+      },
+      {
+        "id": "314b2143-8370-566f-9580-6bb3e70c3578",
+        "shelf": "hadith-commentary"
+      }
+    ]
+  },
+  "patience": {
+    "foundOn": "2026-12-10",
+    "passages": [
+      {
+        "id": "c6b9cc46-bd32-5f2f-b1a8-500545965f5c",
+        "shelf": "hadith-collections"
+      },
+      {
+        "id": "972005d9-e407-560a-8cc7-4e9db344ac73",
+        "shelf": "hadith-commentary"
+      },
+      {
+        "id": "ee13713d-f89b-556e-8929-f871904f58b5",
+        "shelf": "quran-commentary"
+      },
+      {
+        "id": "80075111-a422-58f4-aceb-4de51580658f",
+        "shelf": "quran-commentary"
+      },
+      {
+        "id": "9e0af81c-b209-5bcb-8b69-596e18fe8959",
+        "shelf": "hanbali-fiqh"
+      },
+      {
+        "id": "a04334a8-d2dc-56e8-8899-78134f9f9760",
+        "shelf": "shafii-fiqh"
+      },
+      {
+        "id": "8a5e7ef6-7374-5abf-a61c-bc09930a9e6c",
+        "shelf": "maliki-fiqh"
+      },
+      {
+        "id": "11019bc2-e7dd-5d2a-ba87-38c40156aa54",
+        "shelf": "hanafi-fiqh"
+      }
+    ]
+  }
+}

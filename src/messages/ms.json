@@ -15,7 +15,8 @@
     "loading": "Memuatkan…",
     "largeText": "Teks lebih besar",
     "home": "Laman utama",
-    "print": "Cetak"
+    "print": "Cetak",
+    "library": "Perpustakaan"
   },
   "units": {
     "juz": "Juzuk {n}",
@@ -45,7 +46,8 @@
     "yours": "Halaman kenangan anda",
     "signinFailed": "Log masuk tidak selesai. Sila cuba lagi.",
     "signinCancelled": "Log masuk telah dibatalkan.",
-    "cardLine": "Satu pautan. Tiga puluh bahagian. Khatam yang dibaca bersama untuk seseorang yang telah pergi."
+    "cardLine": "Satu pautan. Tiga puluh bahagian. Khatam yang dibaca bersama untuk seseorang yang telah pergi.",
+    "careLibrary": "Baca kata-kata para ulama sendiri"
   },
   "create": {
     "title": "Cipta halaman kenangan",
@@ -92,7 +94,16 @@
     "submit": "Cipta halaman kenangan",
     "creating": "Sedang mencipta…",
     "errorInvalid": "Sila semak nama dan tarikh.",
-    "errorUnavailable": "Pilihan itu tidak tersedia buat masa ini."
+    "errorUnavailable": "Pilihan itu tidak tersedia buat masa ini.",
+    "pasteTitle": "Ada mesej berita kematian?",
+    "pasteLead": "Tampal mesej yang dikongsi oleh keluarga. Nama dan tarikh di dalamnya akan diisi untuk anda semak.",
+    "pasteLabel": "Berita kematian",
+    "pasteButton": "Isi daripada mesej",
+    "pasteBusy": "Membaca…",
+    "pastePrivacy": "Mesej diserahkan kepada Claude (Anthropic) untuk dibaca sekali. Jariyah tidak menyimpannya.",
+    "pasteDone": "Telah diisi daripada mesej anda. Sila semak nama di sini dan tarikh pada langkah seterusnya.",
+    "pasteNothing": "Nama atau tarikh tidak ditemui dalam mesej itu. Sila isi ruangan di bawah.",
+    "pasteError": "Mesej tidak dapat dibaca buat masa ini. Sila isi ruangan di bawah."
   },
   "share": {
     "title": "Halaman kenangan sudah sedia",
@@ -162,7 +173,8 @@
     "hasClaim": "Anda sedang membaca {part}. Selesaikan atau pulangkannya dahulu.",
     "intention": "Tentang niat",
     "intentionBody": "Bacalah dengan niat anda sendiri. Ramai ulama berpendapat pahala bacaan sampai kepada orang yang telah meninggal dunia apabila pembaca meniatkannya; yang lain memohon agar Allah mengurniakan kepada arwah pahala seumpamanya. Semua bersepakat bahawa doa memberi manfaat kepada arwah, maka setiap bacaan di sini diakhiri dengan doa.",
-    "orListen": "Belum boleh membaca tulisan Arab? Dengar bahagian ini dengan terjemahan"
+    "orListen": "Belum boleh membaca tulisan Arab? Dengar bahagian ini dengan terjemahan",
+    "intentionLibrary": "Baca tulisan para ulama"
   },
   "reader": {
     "page": "Muka surat {n} daripada {total}",
@@ -307,5 +319,55 @@
     "cardLine": "Khatam sepanjang malam-malam Ramadan",
     "eveningOf": "bermula petang {date}",
     "dayOf": "Hari ke-{n}"
+  },
+  "library": {
+    "title": "Dari perpustakaan",
+    "lead": "Tulisan para ulama, dengan kata-kata mereka sendiri, tentang membaca al-Quran untuk orang yang telah meninggal dunia. Setiap petikan dipaparkan seperti yang tercetak, bersama kitab, pengarang, jilid dan halamannya.",
+    "topicsTitle": "Enam soalan yang sering ditanya oleh keluarga",
+    "topic_reading": "Membaca al-Quran untuk orang yang telah meninggal dunia",
+    "topic_reading_hint": "Daripada kitab keempat-empat mazhab, termasuk di mana mereka berbeza pendapat.",
+    "topic_dua": "Doa untuk mereka yang telah meninggal dunia",
+    "topic_dua_hint": "Doa dan istighfar untuk mereka yang telah mendahului kita.",
+    "topic_together": "Mengkhatamkan al-Quran bersama-sama",
+    "topic_together_hint": "Membaca bergilir-gilir, dan doa ketika khatam.",
+    "topic_listening": "Mendengar al-Quran",
+    "topic_listening_hint": "Bahagian pendengar di samping pembaca.",
+    "topic_continues": "Yang berterusan selepas kematian",
+    "topic_continues_hint": "Hadis yang menjadi asal nama aplikasi ini, berserta huraiannya.",
+    "topic_patience": "Sabar ketika kehilangan",
+    "topic_patience_hint": "Sabar pada hentakan pertama, dan takziah kepada keluarga yang berduka.",
+    "shelf_hanafi_fiqh": "Fiqh Hanafi",
+    "shelf_maliki_fiqh": "Fiqh Maliki",
+    "shelf_shafii_fiqh": "Fiqh Syafi'i",
+    "shelf_hanbali_fiqh": "Fiqh Hanbali",
+    "shelf_hadith_collections": "Kitab hadis",
+    "shelf_hadith_commentary": "Syarah hadis",
+    "shelf_quran_commentary": "Tafsir",
+    "shelf_spirituality_etiquette_and_remembrances": "Adab dan zikir",
+    "openQaf": "Buka di Qaf",
+    "openPrint": "Halaman bercetak",
+    "noteTitle": "Sebelum membaca",
+    "note1": "Ini ialah kata-kata para ulama sendiri, disalin daripada perpustakaan Qaf seperti yang tercetak, dalam bahasa Arab. Jariyah tidak menambah apa-apa dan tidak menterjemahkannya.",
+    "note2": "Satu petikan ialah tulisan seorang ulama, dan para ulama berbeza pendapat. Ia bukan fatwa untuk keadaan anda. Untuk itu, tanyalah guru yang anda percayai.",
+    "note3": "Petikan ini dicari oleh pembantu carian (Claude) dan belum disemak oleh seorang ulama. Pembantu itu hanya memilih petikan yang dipaparkan. Tiada satu perkataan pun ditulis olehnya.",
+    "showAll": "Paparkan seluruh petikan",
+    "showLess": "Ringkaskan",
+    "back": "Semua soalan",
+    "unavailable": "Perpustakaan tidak dapat dihubungi buat masa ini. Sila cuba lagi nanti.",
+    "askTitle": "Tanya perpustakaan",
+    "askLead": "Tulis soalan tentang membaca al-Quran, doa atau kehilangan. Pembantu carian meneliti kitab-kitab dan memaparkan petikan yang ditemuinya. Ia tidak menjawab dengan kata-katanya sendiri.",
+    "askLabel": "Soalan anda",
+    "askPlaceholder": "Bolehkah saya membaca untuk ayah bagi pihak adik-beradik perempuan saya?",
+    "askButton": "Cari di perpustakaan",
+    "askBusy": "Mencari…",
+    "askPrivacy": "Soalan anda diserahkan kepada Claude (Anthropic) dan Qaf untuk menjalankan carian. Jariyah tidak menyimpannya. Jangan sertakan nama.",
+    "stepSearch": "Mencari di rak {shelf}",
+    "stepRead": "Membaca sekitar satu petikan",
+    "stepSelect": "Memilih apa yang akan dipaparkan",
+    "resultFound": "{count, plural, other {# petikan ditemui}}",
+    "resultNothing": "Tiada petikan yang tepat ditemui di perpustakaan. Cuba dengan perkataan lain, atau tanyalah seorang guru.",
+    "resultScope": "Meja ini hanya mencari soalan tentang membaca al-Quran, doa, kematian dan kehilangan.",
+    "errorLimit": "Perpustakaan telah menjawab sebanyak yang mampu untuk hari ini. Enam soalan di atas sentiasa terbuka.",
+    "errorInvalid": "Tulis soalan kira-kira sepanjang satu ayat."
   }
 }

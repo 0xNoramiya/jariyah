@@ -3,6 +3,7 @@ import {
   boolean,
   date,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -10,7 +11,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors db/migrations. Quran text, translation and audio are never stored.
+// Mirrors db/migrations. Quran text, translation and audio are never stored,
+// and neither is any passage from the library: only its ID.
 
 const timestamptz = (name: string) =>
   timestamp(name, { mode: "date", withTimezone: true });
@@ -178,6 +180,27 @@ export const reports = pgTable("reports", {
   reason: text("reason"),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
+
+/** A library question, kept only as a hash, with the IDs of the passages found for it. */
+export const libraryLookups = pgTable("library_lookups", {
+  questionHash: text("question_hash").primaryKey(),
+  status: text("status").notNull(),
+  passages: jsonb("passages").notNull().default([]),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
+});
+
+/** How many times the model has been asked today. A count only. */
+export const libraryUsage = pgTable(
+  "library_usage",
+  {
+    day: date("day", { mode: "string" }).notNull(),
+    kind: text("kind").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.day, table.kind] }),
+  }),
+);
 
 export type Memorial = typeof memorials.$inferSelect;
 export type Khatam = typeof khatams.$inferSelect;

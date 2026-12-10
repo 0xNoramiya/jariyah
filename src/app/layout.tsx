@@ -66,6 +66,10 @@ export const viewport: Viewport = {
 
 const LARGE_TEXT_SCRIPT = `try{if(localStorage.getItem("jariyah.large")==="1")document.documentElement.dataset.large="true"}catch(e){}`;
 
+// WebMCP: where the browser gives pages a way to offer tools to an assistant,
+// load the bridge that offers this app's read-only ones. Other browsers fetch nothing.
+const WEBMCP_SCRIPT = `try{if(document.modelContext||navigator.modelContext){var s=document.createElement("script");s.src="/api/mcp?webmcp-script";s.defer=true;document.head.appendChild(s)}}catch(e){}`;
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = localeOf(await getLocale());
 
@@ -73,6 +77,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html dir={dirOf(locale)} lang={locale} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LARGE_TEXT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: WEBMCP_SCRIPT }} />
         <link crossOrigin="anonymous" href="https://verses.quran.foundation" rel="preconnect" />
       </head>
       <body className={`${sans.variable} ${serif.variable} ${arabicUi.variable} ${naskh.variable} min-h-dvh`}>

@@ -15,6 +15,7 @@ import { formatGregorian, formatHijri } from "@/lib/dates";
 import type { ReminderKind } from "@/lib/memorial-types";
 import type { TranslationChoice } from "@/lib/qf/types";
 import { addDays, FIRST_FAST_LEEWAY_DAYS, type RamadanPlan } from "@/lib/ramadan";
+import { usePageTool } from "@/lib/webmcp";
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
   ar: "العربية",
@@ -26,11 +27,16 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 
 const REMINDERS: readonly ReminderKind[] = ["day7", "day40", "day100", "anniversary"];
 const STEPS = 3;
+const MAX_ANNOUNCEMENT_LENGTH = 2000;
 
 interface Props {
   defaultTranslations: Record<Locale, number | null>;
   hizbAvailable: boolean;
   initialLocale: Locale;
+  /** The announcement can be read for the family: the server has a key for it. */
+  pasteEnabled: boolean;
+  /** A name and date the link arrived with. They fill the form and are checked like any other. */
+  prefill: { nameArabic: string; nameLatin: string; passedOn: string };
   /** The coming Ramadan by the calculated calendar, when it is near enough to offer. */
   ramadan: RamadanPlan | null;
   /** The family came here to begin a Ramadan khatam. */
@@ -43,6 +49,8 @@ export default function CreateForm({
   defaultTranslations,
   hizbAvailable,
   initialLocale,
+  pasteEnabled,
+  prefill,
   ramadan,
   ramadanChosen,
   today: serverToday,
@@ -51,12 +59,17 @@ export default function CreateForm({
   const t = useTranslations();
 
   const [step, setStep] = useState(1);
-  const [nameLatin, setNameLatin] = useState("");
-  const [nameArabic, setNameArabic] = useState("");
+  const [nameLatin, setNameLatin] = useState(prefill.nameLatin);
+  const [nameArabic, setNameArabic] = useState(prefill.nameArabic);
   const [remembrance, setRemembrance] = useState("");
   const [consent, setConsent] = useState(false);
   const [today, setToday] = useState(serverToday);
-  const [passedOn, setPassedOn] = useState(serverToday);
+  const [passedOn, setPassedOn] = useState(
+    prefill.passedOn && prefill.passedOn <= serverToday ? prefill.passedOn : serverToday,
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
+  const [pasteNote, setPasteNote] = useState<string | null>(null);
   const [unit, setUnit] = useState<"hizb" | "juz">("juz");
   const [targetCount, setTargetCount] = useState(1);
   const [claimHours, setClaimHours] = useState<number>(DEFAULT_CLAIM_HOURS);
@@ -79,6 +92,78 @@ export default function CreateForm({
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(passedOn) && passedOn <= today;
   const canContinue =
     step === 1 ? Boolean(nameLatin.trim()) && consent : step === 2 ? validDate : !(ramadan && overRamadan) || Boolean(firstFast);
+
+  /** Puts a name and date into the form. Nothing is saved: the family reads them and goes on. */
+  const fill = (found: { nameArabic?: unknown; nameLatin?: unknown; passedOn?: unknown }): boolean => {
+    const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, MAX_NAME_LENGTH) : "");
+    const latin = text(found.nameLatin);
+    const arabic = text(found.nameArabic);
+    const date =
+      typeof found.passedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(found.passedOn) && found.passedOn <= today
+        ? found.passedOn
+        : "";
+
+    if (latin) {
+      setNameLatin(latin);
+    }
+
+    if (arabic) {
+      setNameArabic(arabic);
+    }
+
+    if (date) {
+      setPassedOn(date);
+    }
+
+    return Boolean(latin || arabic || date);
+  };
+
+  const readAnnouncement = async () => {
+    setPasteBusy(true);
+    setPasteNote(null);
+
+    try {
+      const response = await fetch("/api/announcement", {
+        body: JSON.stringify({ text: announcement, today }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const result = (await response.json()) as {
+        nameArabic?: string | null;
+        nameLatin?: string | null;
+        ok: boolean;
+        passedOn?: string | null;
+      };
+
+      setPasteNote(!result.ok ? t("create.pasteError") : fill(result) ? t("create.pasteDone") : t("create.pasteNothing"));
+    } catch {
+      setPasteNote(t("create.pasteError"));
+    }
+
+    setPasteBusy(false);
+  };
+
+  // An assistant in the family's own browser may fill the form. It cannot send it.
+  usePageTool({
+    description:
+      "Fill in Jariyah's form for beginning a khatam with the name of the person who died and the date of death. This only fills the fields on the page. The family member must check them, confirm they have the family's permission and continue themselves; nothing is created by this tool.",
+    execute: (input) => {
+      setStep(1);
+      return fill({ nameArabic: input.name_arabic, nameLatin: input.name, passedOn: input.passed_on })
+        ? "Filled in. Ask the family member to check the name and the date, tick the permission box and continue."
+        : "Nothing was filled in. Pass a name, and a date as YYYY-MM-DD that is not in the future.";
+    },
+    inputSchema: {
+      properties: {
+        name: { description: "The name exactly as the family wrote it, in Latin letters.", type: "string" },
+        name_arabic: { description: "The name in Arabic script, only if the family wrote it so.", type: "string" },
+        passed_on: { description: "The date of death, YYYY-MM-DD.", type: "string" },
+      },
+      required: ["name"],
+      type: "object",
+    },
+    name: "fill_khatam_form",
+  });
 
   const chooseLocale = (next: Locale) => {
     setLocale(next);
@@ -159,7 +244,46 @@ export default function CreateForm({
       {step === 1 && (
         <fieldset className="mt-5 flex animate-fade flex-col gap-5">
           <legend className="font-serif text-2xl leading-snug">{t("create.whoTitle")}</legend>
-          <div className="mt-5">
+          {pasteEnabled && (
+            <details className="card group mt-5 px-4 py-1 [&[open]]:pb-4">
+              <summary className="flex min-h-[2.75rem] cursor-pointer select-none list-none items-center justify-between gap-3 text-[0.95rem] font-medium text-ink/85 [&::-webkit-details-marker]:hidden">
+                {t("create.pasteTitle")}
+                <span
+                  aria-hidden
+                  className="text-lg leading-none text-ink/40 transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
+                >
+                  ›
+                </span>
+              </summary>
+              <p className="text-[0.9rem] leading-relaxed text-ink/70">{t("create.pasteLead")}</p>
+              <label className="label mt-4" htmlFor="announcement">
+                {t("create.pasteLabel")}
+              </label>
+              <textarea
+                className="field min-h-[7.5rem] resize-y py-3 leading-relaxed"
+                id="announcement"
+                maxLength={MAX_ANNOUNCEMENT_LENGTH}
+                onChange={(event) => setAnnouncement(event.target.value)}
+                rows={4}
+                value={announcement}
+              />
+              <p className="hint">{t("create.pastePrivacy")}</p>
+              <button
+                className="btn-line mt-4 w-full"
+                disabled={pasteBusy || announcement.trim().length < 10}
+                onClick={readAnnouncement}
+                type="button"
+              >
+                {pasteBusy ? t("create.pasteBusy") : t("create.pasteButton")}
+              </button>
+            </details>
+          )}
+          {pasteNote && (
+            <p className="text-[0.9rem] leading-relaxed text-ink/75" role="status">
+              {pasteNote}
+            </p>
+          )}
+          <div className={pasteEnabled ? "" : "mt-5"}>
             <label className="label" htmlFor="name-latin">
               {t("create.nameLatin")}
             </label>

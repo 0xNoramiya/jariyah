@@ -22,6 +22,8 @@ export interface QfClientConfig {
 }
 
 export interface RuntimeConfig {
+  /** Claude key for the library lookup and the announcement helper. Both are off without it. */
+  anthropicApiKey?: string;
   appBaseUrl: string;
   /** Sign-in and User API client (Quran ID). */
   auth: QfClientConfig & { redirectUri: string; scopes: string };
@@ -38,6 +40,10 @@ export interface RuntimeConfig {
   /** Whether a memorial can be created without Quran ID. On unless GUEST_SIGN_IN=off. */
   guestSignIn: boolean;
   isProduction: boolean;
+  /** Live library lookups and announcement readings allowed per day, across the whole site. */
+  libraryDailyLimit: number;
+  /** Qaf library key. The library pages are off without it. */
+  qafApiKey?: string;
   sessionSecret: string;
 }
 
@@ -98,7 +104,10 @@ export const getConfig = (): RuntimeConfig => {
     throw new Error("SESSION_SECRET must be at least 32 characters long.");
   }
 
+  const dailyLimit = Number.parseInt(getOptional("LIBRARY_DAILY_LIMIT") ?? "", 10);
+
   cachedConfig = {
+    anthropicApiKey: getOptional("ANTHROPIC_API_KEY"),
     appBaseUrl,
     auth,
     content: {
@@ -110,6 +119,8 @@ export const getConfig = (): RuntimeConfig => {
     databaseUrl: getRequired("DATABASE_URL"),
     guestSignIn: getOptional("GUEST_SIGN_IN")?.toLowerCase() !== "off",
     isProduction: process.env.NODE_ENV === "production",
+    libraryDailyLimit: Number.isInteger(dailyLimit) && dailyLimit >= 0 ? dailyLimit : 20,
+    qafApiKey: getOptional("QAF_API_KEY"),
     sessionSecret,
   };
 

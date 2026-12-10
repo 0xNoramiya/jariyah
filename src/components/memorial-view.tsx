@@ -673,6 +673,12 @@ export default function MemorialView({ chapters, initial, now: serverNow, transl
             <details className="rounded-xl border border-rule px-4 py-3 text-sm text-ink/70">
               <summary className="cursor-pointer select-none text-ink/80">{t("claim.intention")}</summary>
               <p className="mt-2 leading-relaxed">{t("claim.intentionBody")}</p>
+              <Link
+                className="mt-1 inline-flex min-h-[2.75rem] items-center text-sage underline decoration-sage/30 underline-offset-4"
+                href="/library/reading-for-someone-who-has-died"
+              >
+                {t("claim.intentionLibrary")}
+              </Link>
             </details>
           </form>
         )}
